@@ -1,0 +1,21 @@
+# Git
+.git/
+.gitignore
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+dist/
+build/
+# Env
+.env.*
+.env
+# Cursor
+.cursor/
+# Model
+model/output
+# Db
+db/
+dataset/

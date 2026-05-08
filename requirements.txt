@@ -1,0 +1,19 @@
+# ML
+tensorflow
+matplotlib
+pillow
+scikit-learn
+
+# API
+fastapi
+uvicorn[standard]
+
+# Database
+sqlalchemy
+
+# Auth
+python-jose[cryptography]
+passlib[bcrypt]
+
+# File handling
+python-multipart

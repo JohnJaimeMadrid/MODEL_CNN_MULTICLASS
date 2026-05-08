@@ -1,0 +1,18 @@
+services:
+  api:
+    build: .
+    container_name: ml_app
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./dataset:/app/uploads        # user images + temp guest files
+      - ./db:/app/db                  # SQLite persistence
+      - ./model/output:/app/model/output    # trained model weights
+    env_file:
+      - .env
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
