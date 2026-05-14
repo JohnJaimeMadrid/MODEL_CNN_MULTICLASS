@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="min-h-screen bg-gray-950">
+
+    <!-- Navbar -->
+    <nav class="bg-gray-900 border-b border-gray-800 px-6 py-4 flex justify-between items-center">
+        <div class="flex items-center gap-4">
+            <span class="font-semibold text-lg">CNN Multiclass</span>
+            <span class="text-xs bg-blue-600 px-2 py-0.5 rounded-full">Admin</span>
+        </div>
+        <button onclick="logout()"
+            class="text-sm text-gray-400 hover:text-white transition">
+            Logout
+        </button>
+    </nav>
+
+    <main class="max-w-4xl mx-auto mt-10 px-4 space-y-8">
+
+        <!-- Classes -->
+        <section class="bg-gray-900 rounded-xl p-6 border border-gray-800">
+            <h2 class="font-semibold text-lg mb-4">Classes</h2>
+            <div id="classList" class="space-y-2 mb-4 text-sm text-gray-300">
+                <p class="text-gray-500">Loading...</p>
+            </div>
+            <div class="flex gap-2">
+                <input id="newClassName" type="text" placeholder="New class name"
+                    class="bg-gray-800 rounded-lg px-3 py-2 text-sm flex-1 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <button onclick="createClass()"
+                    class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg text-sm transition">
+                    Add Class
+                </button>
+            </div>
+        </section>
+
+        <!-- Upload training images -->
+        <section class="bg-gray-900 rounded-xl p-6 border border-gray-800">
+            <h2 class="font-semibold text-lg mb-4">Upload Training Images</h2>
+            <div class="space-y-3">
+                <select id="targetClass"
+                    class="bg-gray-800 rounded-lg px-3 py-2 text-sm w-full focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="">Select a class</option>
+                </select>
+                <input id="imageUpload" type="file" accept="image/*" multiple
+                    class="text-sm text-gray-400">
+                <button onclick="uploadImages()"
+                    class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg text-sm transition">
+                    Upload
+                </button>
+            </div>
+        </section>
+
+        <!-- Training -->
+        <section class="bg-gray-900 rounded-xl p-6 border border-gray-800">
+            <h2 class="font-semibold text-lg mb-2">Training</h2>
+            <p class="text-sm text-gray-400 mb-4">Trigger a new training round with current dataset</p>
+            <button onclick="triggerTraining()"
+                class="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-lg text-sm transition">
+                Start Training
+            </button>
+            <div id="trainingStatus" class="hidden mt-4 text-sm text-gray-300"></div>
+        </section>
+
+    </main>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Load classes on page load
+async function loadClasses() {
+    const res  = await fetch("/admin/classes", { credentials: "include" });
+    const data = await res.json();
+
+    const list   = document.getElementById("classList");
+    const select = document.getElementById("targetClass");
+
+    if (!data.length) {
+        list.innerHTML = "<p class='text-gray-500'>No classes yet</p>";
+        return;
+    }
+
+    list.innerHTML   = data.map(c => `<div class="bg-gray-800 px-3 py-2 rounded-lg">${c.name}</div>`).join("");
+    select.innerHTML = "<option value=''>Select a class</option>" +
+                       data.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+}
+
+async function createClass() {
+    const name = document.getElementById("newClassName").value.trim();
+    if (!name) return;
+
+    await fetch("/admin/classes", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name })
+    });
+
+    document.getElementById("newClassName").value = "";
+    loadClasses();
+}
+
+async function uploadImages() {
+    const classId = document.getElementById("targetClass").value;
+    const files   = document.getElementById("imageUpload").files;
+    if (!classId || !files.length) return;
+
+    const form = new FormData();
+    for (const file of files) form.append("files", file);
+
+    await fetch(`/admin/classes/${classId}/images`, {
+        method: "POST",
+        credentials: "include",
+        body: form
+    });
+
+    alert("Images uploaded");
+}
+
+async function triggerTraining() {
+    const statusEl = document.getElementById("trainingStatus");
+    statusEl.classList.remove("hidden");
+    statusEl.textContent = "Starting training...";
+
+    const res  = await fetch("/admin/train", { method: "POST", credentials: "include" });
+    const data = await res.json();
+
+    statusEl.textContent = `Run #${data.id} — ${data.status}`;
+}
+
+loadClasses();
+</script>
+{% endblock %}
