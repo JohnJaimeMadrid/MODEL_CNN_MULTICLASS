@@ -13,7 +13,7 @@ from app import models  # import so Base knows about all models
 from app.database import get_db
 from sqlalchemy import text
 from sqlalchemy.orm import Session
-from app.routers import auth
+from app.routers import auth, admin, pages
 from app.seed import seed_admin
 
 app = FastAPI()
@@ -22,7 +22,8 @@ _static_dir = Path(__file__).resolve().parent.parent / "static"
 app.mount("/static", StaticFiles(directory=str(_static_dir)), name="static")
 
 app.include_router(auth.router)
-
+app.include_router(admin.router)
+app.include_router(pages.router)
 
 @app.on_event("startup")
 def startup():
