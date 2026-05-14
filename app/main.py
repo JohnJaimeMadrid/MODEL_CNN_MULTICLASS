@@ -1,12 +1,23 @@
 # app/main.py
-from fastapi import FastAPI, Depends
+from pathlib import Path
+
+from fastapi import Depends, FastAPI
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from app.database import Base, engine
 from app import models  # import so Base knows about all models
 from app.database import get_db
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+from app.routers import auth
 
 app = FastAPI()
+
+_static_dir = Path(__file__).resolve().parent.parent / "static"
+app.mount("/static", StaticFiles(directory=str(_static_dir)), name="static")
+
+app.include_router(auth.router)
+
 
 @app.on_event("startup")
 def startup():
@@ -24,3 +35,7 @@ def health(db: Session = Depends(get_db)):
         "status": "ok" if db_status == "ok" else "degraded",
         "db": db_status,
     }
+
+@app.get("/")
+def root():
+    return RedirectResponse(url="/auth/login")
