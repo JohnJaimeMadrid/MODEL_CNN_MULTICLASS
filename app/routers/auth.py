@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import cast
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from app.database import get_db
@@ -25,6 +25,12 @@ def login_page(request: Request):
 def register_page(request: Request):
     return templates.TemplateResponse(request, "register.html")
 
+@router.get("/logout")
+def logout():
+    response = RedirectResponse("/auth/login", status_code=302)
+    response.delete_cookie("token")
+    return response
+
 # --- API routes ---
 
 @router.post("/register", response_model=TokenResponse)
@@ -46,7 +52,7 @@ def register(body: UserRegister, db: Session = Depends(get_db)):
     token = create_token({"sub": str(user.id), "role": user.role})
     return {"access_token": token, "token_type": "bearer", "role": user.role}
 
-@router.post("/login", response_model=TokenResponse)
+@router.post("/login")
 def login(body: UserLogin, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == body.email).first()
     if not user or user.hashed_password is None:
@@ -54,5 +60,13 @@ def login(body: UserLogin, db: Session = Depends(get_db)):
     if not verify_password(body.password, cast(str, user.hashed_password)):
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
-    token = create_token({"sub": str(user.id), "role": user.role})
-    return {"access_token": token, "token_type": "bearer", "role": user.role}
+    token    = create_token({"sub": str(user.id), "role": user.role})
+    response = JSONResponse({"ok": True})
+    response.set_cookie(
+        key      = "token",
+        value    = token,
+        httponly = True,     # JS cannot read it — XSS protection
+        samesite = "lax",    # CSRF protection
+        max_age  = 3600      # 1 hour, matches token expiry
+    )
+    return response

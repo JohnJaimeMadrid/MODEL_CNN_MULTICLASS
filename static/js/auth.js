@@ -72,17 +72,10 @@ async function handleRegister() {
         return;
     }
 
-    saveToken(data.access_token, data.role);
-    redirectByRole(data.role);
-}
-
-function redirectByRole(role) {
-    if (role === "admin")           window.location.href = "/admin/panel";
-    else if (role === "registered") window.location.href = "/dashboard";
-    else                            window.location.href = "/";
+    // redirect to dashboard for routing
+    window.location.href = "/dashboard";
 }
 
 function logout() {
-    clearToken();
-    window.location.href = "/auth/login";
+    window.location.href = "/auth/logout";
 }
