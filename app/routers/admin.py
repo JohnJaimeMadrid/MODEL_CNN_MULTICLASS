@@ -28,7 +28,7 @@ def classes(request: Request, user: User = Depends(get_optional_user)):
         return RedirectResponse("/auth/login", status_code=302)
     if cast(UserRole, user.role) != UserRole.admin:
         return RedirectResponse("/dashboard", status_code=302)
-    return templates.TemplateResponse(request, "admin/management/classes")
+    return templates.TemplateResponse(request, "admin/management/classes.html")
 
 @router.get("/data")
 def data(request: Request, user: User = Depends(get_optional_user)):
