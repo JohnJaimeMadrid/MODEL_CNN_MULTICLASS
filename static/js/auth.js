@@ -31,13 +31,14 @@ function authFetch(url, options = {}) {
 
 async function handleLogin() {
     const email    = document.getElementById("email").value;
+    const username = document.getElementById("username").value;
     const password = document.getElementById("password").value;
     const errorEl  = document.getElementById("error");
 
     const res = await fetch("/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({ email, password, username })
     });
 
     const data = await res.json();
@@ -48,8 +49,7 @@ async function handleLogin() {
         return;
     }
 
-    saveToken(data.access_token, data.role);
-    redirectByRole(data.role);
+    window.location.href = "/dashboard";
 }
 
 async function handleRegister() {

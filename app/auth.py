@@ -1,27 +1,27 @@
 from datetime import datetime, timedelta
-from jose import jwt, JWTError
-from passlib.context import CryptContext
+import os
+import bcrypt
 from fastapi import Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
+from jose import JWTError, jwt
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import User
-import os
 
-SECRET_KEY  = os.getenv("SECRET_KEY", "changeme")
-ALGORITHM   = "HS256"
-TOKEN_EXPIRE_MINUTES = 30
+SECRET_KEY = os.getenv("SECRET_KEY", "changeme")
+ALGORITHM = "HS256"
+TOKEN_EXPIRE_MINUTES = 60
 
-pwd_context   = CryptContext(schemes=["bcrypt"])
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
-# --- Password helpers ---
 
 def hash_password(plain: str) -> str:
-    return pwd_context.hash(plain)
+    hashed = bcrypt.hashpw(plain.encode("utf-8"), bcrypt.gensalt())
+    return hashed.decode("utf-8")
+
 
 def verify_password(plain: str, hashed: str) -> bool:
-    return pwd_context.verify(plain, hashed)
+    return bcrypt.checkpw(plain.encode("utf-8"), hashed.encode("utf-8"))
 
 # --- Token helpers ---
 

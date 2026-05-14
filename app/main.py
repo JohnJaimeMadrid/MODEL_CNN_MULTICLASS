@@ -1,6 +1,10 @@
 # app/main.py
 from pathlib import Path
 
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+
 from fastapi import Depends, FastAPI
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -10,6 +14,7 @@ from app.database import get_db
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 from app.routers import auth
+from app.seed import seed_admin
 
 app = FastAPI()
 
@@ -22,6 +27,7 @@ app.include_router(auth.router)
 @app.on_event("startup")
 def startup():
     Base.metadata.create_all(bind=engine)  # creates tables if they don't exist
+    seed_admin()
 
 @app.get("/health")
 def health(db: Session = Depends(get_db)):

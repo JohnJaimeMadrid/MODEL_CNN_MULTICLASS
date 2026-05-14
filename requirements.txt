@@ -15,7 +15,7 @@ sqlalchemy
 
 # Auth
 python-jose[cryptography]
-passlib[bcrypt]
+bcrypt>=4.1.0
 
 # File handling
 python-multipart

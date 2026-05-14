@@ -60,7 +60,7 @@ def login(body: UserLogin, db: Session = Depends(get_db)):
     if not verify_password(body.password, cast(str, user.hashed_password)):
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
-    token    = create_token({"sub": str(user.id), "role": user.role})
+    token    = create_token({"sub": str(user.id), "role": user.role.value})
     response = JSONResponse({"ok": True})
     response.set_cookie(
         key      = "token",
