@@ -3,12 +3,27 @@ services:
     build: .
     container_name: ml_app
     restart: unless-stopped
+    command:
+      - uvicorn
+      - app.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --reload
+      - --reload-include
+      - "*.html"
+      - --reload-include
+      - "*.js"
     ports:
       - "8000:8000"
     volumes:
-      - ./dataset:/app/uploads        # user images + temp guest files
-      - ./db:/app/db                  # SQLite persistence
-      - ./model/output:/app/model/output    # trained model weights
+      - ./app:/app/app
+      - ./templates:/app/templates
+      - ./static:/app/static
+      - ./dataset:/app/uploads
+      - ./db:/app/db
+      - ./model/output:/app/model/output
     env_file:
       - .env
     healthcheck:
