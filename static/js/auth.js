@@ -54,13 +54,14 @@ async function handleLogin() {
 
 async function handleRegister() {
     const email    = document.getElementById("email").value;
+    const username = document.getElementById("username").value;
     const password = document.getElementById("password").value;
     const errorEl  = document.getElementById("error");
 
     const res = await fetch("/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({ email, password, username })
     });
 
     const data = await res.json();
