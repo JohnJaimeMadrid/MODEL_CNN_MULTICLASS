@@ -6,6 +6,7 @@ scikit-learn
 
 # API
 fastapi
+pydantic[email]
 uvicorn[standard]
 jinja2
 
