@@ -65,6 +65,7 @@ def login(body: UserLogin, db: Session = Depends(get_db)):
     response.set_cookie(
         key      = "token",
         value    = token,
+        secure   = True,
         httponly = True,     # JS cannot read it — XSS protection
         samesite = "lax",    # CSRF protection
         max_age  = 3600      # 1 hour, matches token expiry

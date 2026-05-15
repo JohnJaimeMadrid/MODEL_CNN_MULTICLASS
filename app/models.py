@@ -40,7 +40,7 @@ class ImageClass(Base):
     name        = Column(String, unique=True, nullable=False)
     created_at  = Column(DateTime, server_default=func.now())
 
-    images      = relationship("TrainingImage", back_populates="image_class")
+    images      = relationship("TrainingImage", back_populates="image_class", cascade="all, delete-orphan")
 
 
 class TrainingImage(Base):
