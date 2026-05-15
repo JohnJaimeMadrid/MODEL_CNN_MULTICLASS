@@ -1,134 +1,96 @@
 {% extends "base.html" %}
 {% block content %}
 
-<div class="min-h-screen bg-gray-950">
+<div class="min-h-screen bg-gray-950 text-white font-sans">
 
     <!-- Navbar -->
     <nav class="bg-gray-900 border-b border-gray-800 px-6 py-4 flex justify-between items-center">
         <div class="flex items-center gap-4">
-            <span class="font-semibold text-lg">CNN Multiclass</span>
-            <span class="text-xs bg-blue-600 px-2 py-0.5 rounded-full">Admin</span>
+            <span class="font-bold text-xl tracking-tight text-blue-500">CNN Multiclass</span>
+            <span class="text-[10px] uppercase tracking-widest bg-blue-600/20 text-blue-400 border border-blue-600/30 px-2 py-0.5 rounded-md">Admin Control</span>
         </div>
         <button onclick="logout()"
-            class="text-sm text-gray-400 hover:text-white transition">
+            class="text-sm text-gray-400 hover:text-white transition-colors duration-200">
             Logout
         </button>
     </nav>
 
-    <main class="max-w-4xl mx-auto mt-10 px-4 space-y-8">
+    <main class="max-w-6xl mx-auto mt-16 px-6">
+        
+        <header class="mb-10">
+            <h1 class="text-3xl font-bold">Management Hub</h1>
+            <p class="text-gray-400 mt-2">Select a module to configure your computer vision system.</p>
+        </header>
 
-        <!-- Classes -->
-        <section class="bg-gray-900 rounded-xl p-6 border border-gray-800">
-            <h2 class="font-semibold text-lg mb-4">Classes</h2>
-            <div id="classList" class="space-y-2 mb-4 text-sm text-gray-300">
-                <p class="text-gray-500">Loading...</p>
-            </div>
-            <div class="flex gap-2">
-                <input id="newClassName" type="text" placeholder="New class name"
-                    class="bg-gray-800 rounded-lg px-3 py-2 text-sm flex-1 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <button onclick="createClass()"
-                    class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg text-sm transition">
-                    Add Class
-                </button>
-            </div>
-        </section>
+        <!-- Navigation Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
 
-        <!-- Upload training images -->
-        <section class="bg-gray-900 rounded-xl p-6 border border-gray-800">
-            <h2 class="font-semibold text-lg mb-4">Upload Training Images</h2>
-            <div class="space-y-3">
-                <select id="targetClass"
-                    class="bg-gray-800 rounded-lg px-3 py-2 text-sm w-full focus:outline-none focus:ring-2 focus:ring-blue-500">
-                    <option value="">Select a class</option>
-                </select>
-                <input id="imageUpload" type="file" accept="image/*" multiple
-                    class="text-sm text-gray-400">
-                <button onclick="uploadImages()"
-                    class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg text-sm transition">
-                    Upload
-                </button>
-            </div>
-        </section>
+            <!-- Card 1: Class Management -->
+            <a href="/admin/classes" class="group bg-gray-900 rounded-2xl p-8 border border-gray-800 hover:border-blue-500/50 hover:bg-gray-800/50 transition-all duration-300 shadow-xl">
+                <div class="w-12 h-12 bg-blue-600/10 rounded-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                    </svg>
+                </div>
+                <h2 class="text-xl font-semibold mb-3">System Classes</h2>
+                <p class="text-gray-400 text-sm leading-relaxed">
+                    Access the central registry to define, rename, or remove biological and custom classes. Click to manage the classification schema.
+                </p>
+                <div class="mt-6 flex items-center text-blue-500 text-sm font-medium">
+                    Manage Classes 
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 ml-1 transform group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                    </svg>
+                </div>
+            </a>
 
-        <!-- Training -->
-        <section class="bg-gray-900 rounded-xl p-6 border border-gray-800">
-            <h2 class="font-semibold text-lg mb-2">Training</h2>
-            <p class="text-sm text-gray-400 mb-4">Trigger a new training round with current dataset</p>
-            <button onclick="triggerTraining()"
-                class="bg-green-600 hover:bg-green-700 px-4 py-2 rounded-lg text-sm transition">
-                Start Training
-            </button>
-            <div id="trainingStatus" class="hidden mt-4 text-sm text-gray-300"></div>
-        </section>
+            <!-- Card 2: Data Management -->
+            <a href="/admin/data" class="group bg-gray-900 rounded-2xl p-8 border border-gray-800 hover:border-emerald-500/50 hover:bg-gray-800/50 transition-all duration-300 shadow-xl">
+                <div class="w-12 h-12 bg-emerald-600/10 rounded-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <h2 class="text-xl font-semibold mb-3">Dataset Library</h2>
+                <p class="text-gray-400 text-sm leading-relaxed">
+                    Upload and organize training images associated with your defined classes. Manage the data integrity required for accurate predictions.
+                </p>
+                <div class="mt-6 flex items-center text-emerald-500 text-sm font-medium">
+                    Manage Training Data
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 ml-1 transform group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                    </svg>
+                </div>
+            </a>
+
+            <!-- Card 3: Model Management -->
+            <a href="/admin/models" class="group bg-gray-900 rounded-2xl p-8 border border-gray-800 hover:border-purple-500/50 hover:bg-gray-800/50 transition-all duration-300 shadow-xl">
+                <div class="w-12 h-12 bg-purple-600/10 rounded-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-purple-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <h2 class="text-xl font-semibold mb-3">AI Model Studio</h2>
+                <p class="text-gray-400 text-sm leading-relaxed">
+                    Architect, train, and deploy multiple ML models. Select target class groups to detect or predict within specialized neural network environments.
+                </p>
+                <div class="mt-6 flex items-center text-purple-500 text-sm font-medium">
+                    Open Model Studio
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 ml-1 transform group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                    </svg>
+                </div>
+            </a>
+
+        </div>
+
+        <!-- System Status Footer -->
+        <footer class="mt-16 pt-8 border-t border-gray-900 flex justify-between items-center text-xs text-gray-500">
+            <p>System Version 2.0.4-Stable</p>
+            <p>&copy; 2026 CNN Multiclass Lab</p>
+        </footer>
 
     </main>
 </div>
 
-{% endblock %}
-
-{% block scripts %}
-<script>
-// Load classes on page load
-async function loadClasses() {
-    const res  = await fetch("/admin/classes", { credentials: "include" });
-    const data = await res.json();
-
-    const list   = document.getElementById("classList");
-    const select = document.getElementById("targetClass");
-
-    if (!data.length) {
-        list.innerHTML = "<p class='text-gray-500'>No classes yet</p>";
-        return;
-    }
-
-    list.innerHTML   = data.map(c => `<div class="bg-gray-800 px-3 py-2 rounded-lg">${c.name}</div>`).join("");
-    select.innerHTML = "<option value=''>Select a class</option>" +
-                       data.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
-}
-
-async function createClass() {
-    const name = document.getElementById("newClassName").value.trim();
-    if (!name) return;
-
-    await fetch("/admin/classes", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name })
-    });
-
-    document.getElementById("newClassName").value = "";
-    loadClasses();
-}
-
-async function uploadImages() {
-    const classId = document.getElementById("targetClass").value;
-    const files   = document.getElementById("imageUpload").files;
-    if (!classId || !files.length) return;
-
-    const form = new FormData();
-    for (const file of files) form.append("files", file);
-
-    await fetch(`/admin/classes/${classId}/images`, {
-        method: "POST",
-        credentials: "include",
-        body: form
-    });
-
-    alert("Images uploaded");
-}
-
-async function triggerTraining() {
-    const statusEl = document.getElementById("trainingStatus");
-    statusEl.classList.remove("hidden");
-    statusEl.textContent = "Starting training...";
-
-    const res  = await fetch("/admin/train", { method: "POST", credentials: "include" });
-    const data = await res.json();
-
-    statusEl.textContent = `Run #${data.id} — ${data.status}`;
-}
-
-loadClasses();
-</script>
 {% endblock %}
