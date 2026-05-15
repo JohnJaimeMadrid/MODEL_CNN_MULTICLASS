@@ -6,7 +6,7 @@ from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.models import User
+from app.models import User, UserRole
 
 SECRET_KEY = os.getenv("SECRET_KEY", "changeme")
 ALGORITHM = "HS256"
@@ -55,3 +55,6 @@ def require_role(*roles):
             raise HTTPException(status_code=403, detail="Forbidden")
         return user
     return guard
+
+require_admin = require_role(UserRole.admin)
+requiere_registered = require_role(UserRole.admin, UserRole.registered)
