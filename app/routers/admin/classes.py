@@ -138,35 +138,48 @@ def update_class(
         new_test.mkdir(parents=True, exist_ok=True)
     
     # Update DB
-    cls.name = body.name
+    cls.name = body.name #type: ignore
     db.commit()
     db.refresh(cls)
 
     return {"id": cls.id, "name": name}
 
-
 @router.delete("/{class_id}", status_code=204)
 def delete_class(
     class_id: int,
-    db:       Session = Depends(get_db),
-    user              = Depends(require_admin)
+    db: Session = Depends(get_db),
+    user = Depends(require_admin)
 ):
     cls = get_class_or_404(class_id, db)
-    name = cast(str, cls.name)
 
-    # Delete Train folder and all contents
-    folder = training_folder(name)
-    if folder.exists():
-        shutil.rmtree(folder)
+    name = str(cls.name)
 
-    # Delete Test folder and all contents
-    folder = test_folder(name)
-    if folder.exists():
-        shutil.rmtree(folder)
+    folders = [
+        training_folder(name),
+        test_folder(name)
+    ]
 
+    for folder in folders:
 
-    # Cascade deletes TrainingImage rows via DB relationship
+        print("Deleting:", folder.resolve())
+
+        try:
+            if folder.exists():
+                shutil.rmtree(folder)
+                print("Deleted:", folder)
+
+        except Exception as e:
+            print("Delete failed:", e)
+
+            raise HTTPException(
+                status_code=500,
+                detail=f"Failed deleting {folder}"
+            )
+
     db.delete(cls)
     db.commit()
 
-    return JSONResponse(status_code=204, content=None)
+    return JSONResponse(
+        status_code=204,
+        content=None
+    )
