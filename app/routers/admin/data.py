@@ -1,174 +1,154 @@
+import uuid
+import shutil
 from pathlib import Path
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, Form
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
-from sqlalchemy import func
-from typing import cast
 from app.database import get_db
-from app.models import ImageClass, TrainingImage
+from app.models import ImageClass, TrainingImage, TestImage
 from app.auth import require_admin
-from app.routers.admin import classes
-from app.schemas import ClassCreate, ClassUpdate
-import os, shutil
 
-router = APIRouter(prefix="/admin/data", tags=["classes"])
-classes_router =  classes.router
+router = APIRouter(prefix="/admin/data", tags=["data"])
 
 TRAINING_DIR = Path("dataset/training")
-TEST_DIR = Path("dataset/test")
+TEST_DIR     = Path("dataset/test")
+
+ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp"}
 
 
-# --- Endpoints ---
+def _get_class_or_404(class_id: int, db: Session) -> ImageClass:
+    cls = db.query(ImageClass).filter(ImageClass.id == class_id).first()
+    if not cls:
+        raise HTTPException(status_code=404, detail="Class not found")
+    return cls
+
+
+def _image_model(image_type: str):
+    if image_type == "training":
+        return TrainingImage
+    if image_type == "test":
+        return TestImage
+    raise HTTPException(status_code=400, detail="type must be 'training' or 'test'")
+
+
+def _base_dir(image_type: str) -> Path:
+    return TRAINING_DIR if image_type == "training" else TEST_DIR
+
+
+def _to_url(path: str) -> str:
+    return "/" + path.replace("\\", "/")
+
+
+# --- List images ---
 
 @router.get("/")
-def list_image_classes(
-    search: str          = Query("", description="Filter by name"),
-    page:   int          = Query(1, ge=1),
-    limit:  int          = Query(10, ge=1, le=100),
-    db:     Session      = Depends(get_db),
-    user                 = Depends(require_admin)
+def list_images(
+    class_id: int     = Query(...),
+    type:     str     = Query(...),
+    page:     int     = Query(1, ge=1),
+    limit:    int     = Query(20, ge=1, le=100),
+    db:       Session = Depends(get_db),
+    user              = Depends(require_admin),
 ):
-    offset = (page - 1) * limit
+    model = _image_model(type)
+    _get_class_or_404(class_id, db)
 
-    query = db.query(
-        ImageClass,
-        func.count(TrainingImage.id).label("image_count")
-    ).outerjoin(TrainingImage, TrainingImage.class_id == ImageClass.id)
-
-    if search:
-        query = query.filter(TrainingImage.image_path.ilike(f"%{search}%"))
-
-    total   = query.group_by(ImageClass.id).count()
-    results = (
-        query
-        .group_by(ImageClass.id)
-        .order_by(ImageClass.id)
-        .offset(offset)
-        .limit(limit)
-        .all()
-    )
+    query  = db.query(model).filter(model.class_id == class_id).order_by(model.id.desc())
+    total  = query.count()
+    items  = query.offset((page - 1) * limit).limit(limit).all()
 
     return {
         "total": total,
         "page":  page,
         "limit": limit,
-        "pages": max(1, -(-total // limit)),   # ceiling division
+        "pages": max(1, -(-total // limit)),
         "items": [
             {
-                "id":          cls.id,
-                "name":        cls.name,
-                "image_count": count,
-                "created_at":  cls.created_at.isoformat() if cls.created_at else None
+                "id":          img.id,
+                "image_url":   _to_url(img.image_path),
+                "uploaded_at": img.uploaded_at.isoformat() if img.uploaded_at else None,
             }
-            for cls, count in results
-        ]
+            for img in items
+        ],
     }
 
 
-@router.post("/", status_code=201)
-def create_class(
-    body: ClassCreate,
-    db:   Session   = Depends(get_db),
-    user            = Depends(require_admin)
-):
-    # Check duplicate
-    existing = db.query(ImageClass).filter(ImageClass.name == body.name).first()
-    if existing:
-        raise HTTPException(status_code=400, detail="Class name already exists")
+# --- Stats ---
 
-    # Create DB row
-    cls = ImageClass(name=body.name)
-    db.add(cls)
-    db.commit()
-    db.refresh(cls)
-
-    # Create folder
-    test = test_folder(body.name)
-    test.mkdir(parents=True, exist_ok=True)
-    training = training_folder(body.name)
-    training.mkdir(parents=True, exist_ok=True)
-
-    return {"id": cls.id, "name": cls.name}
-
-
-@router.patch("/{class_id}")
-def update_class(
+@router.get("/stats/{class_id}")
+def class_stats(
     class_id: int,
-    body:     ClassUpdate,
-    db:       Session     = Depends(get_db),
-    user                  = Depends(require_admin)
+    db:       Session = Depends(get_db),
+    user              = Depends(require_admin),
 ):
-    cls = get_class_or_404(class_id, db)
-    name = cast(str, cls.name);
-    # Check name collision
-    collision = db.query(ImageClass).filter(
-        ImageClass.name == body.name,
-        ImageClass.id   != class_id
-    ).first()
-    if collision:
-        raise HTTPException(status_code=400, detail="Class name already exists")
+    cls = _get_class_or_404(class_id, db)
+    training_count = db.query(TrainingImage).filter(TrainingImage.class_id == class_id).count()
+    test_count     = db.query(TestImage).filter(TestImage.class_id == class_id).count()
 
-    # Rename train folder
-    old_train = training_folder(name)
-    new_train = training_folder(body.name)
+    return {
+        "class_id":       class_id,
+        "class_name":     cls.name,
+        "training_count": training_count,
+        "test_count":     test_count,
+    }
 
-    if old_train.exists():
-        old_train.rename(new_train)
-    else:
-        new_train.mkdir(parents=True, exist_ok=True)
 
-    # Rename test folder
-    old_test = test_folder(name)
-    new_test = test_folder(body.name)
+# --- Upload images ---
 
-    if old_test.exists():
-        old_test.rename(new_test)
-    else:
-        new_test.mkdir(parents=True, exist_ok=True)
-    
-    # Update DB
-    cls.name = body.name #type: ignore
-    db.commit()
-    db.refresh(cls)
-
-    return {"id": cls.id, "name": name}
-
-@router.delete("/{class_id}", status_code=204)
-def delete_class(
-    class_id: int,
-    db: Session = Depends(get_db),
-    user = Depends(require_admin)
+@router.post("/upload", status_code=201)
+async def upload_images(
+    class_id: int              = Form(...),
+    type:     str              = Form(...),
+    files:    list[UploadFile] = File(...),
+    db:       Session          = Depends(get_db),
+    user                       = Depends(require_admin),
 ):
-    cls = get_class_or_404(class_id, db)
+    model = _image_model(type)
+    cls   = _get_class_or_404(class_id, db)
+    folder = _base_dir(type) / str(cls.name)
+    folder.mkdir(parents=True, exist_ok=True)
 
-    name = str(cls.name)
+    created = []
+    for upload in files:
+        ext = Path(upload.filename or "").suffix.lower()
+        if ext not in ALLOWED_EXTENSIONS:
+            continue
 
-    folders = [
-        training_folder(name),
-        test_folder(name)
-    ]
+        filename = f"{uuid.uuid4().hex}{ext}"
+        dest     = folder / filename
+        with dest.open("wb") as f:
+            shutil.copyfileobj(upload.file, f)
 
-    for folder in folders:
+        stored_path = str(dest).replace("\\", "/")
+        img = model(class_id=class_id, image_path=stored_path, uploaded_by=user.id)
+        db.add(img)
+        db.flush()
+        created.append({"id": img.id, "image_url": _to_url(stored_path)})
 
-        print("Deleting:", folder.resolve())
-
-        try:
-            if folder.exists():
-                shutil.rmtree(folder)
-                print("Deleted:", folder)
-
-        except Exception as e:
-            print("Delete failed:", e)
-
-            raise HTTPException(
-                status_code=500,
-                detail=f"Failed deleting {folder}"
-            )
-
-    db.delete(cls)
     db.commit()
 
-    return JSONResponse(
-        status_code=204,
-        content=None
-    )
+    return {"uploaded": len(created), "items": created}
+
+
+# --- Delete one image ---
+
+@router.delete("/{image_id}", status_code=204)
+def delete_image(
+    image_id: int,
+    type:     str     = Query(...),
+    db:       Session = Depends(get_db),
+    user              = Depends(require_admin),
+):
+    model = _image_model(type)
+    img   = db.query(model).filter(model.id == image_id).first()
+    if not img:
+        raise HTTPException(status_code=404, detail="Image not found")
+
+    path = Path(img.image_path)
+    if path.exists():
+        path.unlink()
+
+    db.delete(img)
+    db.commit()
+
+    return JSONResponse(status_code=204, content=None)
