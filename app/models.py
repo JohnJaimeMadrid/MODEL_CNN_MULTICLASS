@@ -40,7 +40,8 @@ class ImageClass(Base):
     name        = Column(String, unique=True, nullable=False)
     created_at  = Column(DateTime, server_default=func.now())
 
-    images      = relationship("TrainingImage", back_populates="image_class", cascade="all, delete-orphan")
+    training_images      = relationship("TrainingImage", back_populates="image_class", cascade="all, delete-orphan")
+    test_images      = relationship("TestImage", back_populates="image_class", cascade="all, delete-orphan")
 
 
 class TrainingImage(Base):
@@ -52,7 +53,7 @@ class TrainingImage(Base):
     uploaded_by     = Column(Integer, ForeignKey("users.id"), nullable=True)
     uploaded_at     = Column(DateTime, server_default=func.now())
 
-    image_class     = relationship("ImageClass", back_populates="images")
+    image_class     = relationship("ImageClass", back_populates="training_images")
 
 
 class TestImage(Base):
@@ -64,7 +65,7 @@ class TestImage(Base):
     uploaded_by     = Column(Integer, ForeignKey("users.id"), nullable=True)
     uploaded_at     = Column(DateTime, server_default=func.now())
 
-    image_class     = relationship("ImageClass", back_populates="images")
+    image_class     = relationship("ImageClass", back_populates="test_images")
 
 
 class Prediction(Base):
