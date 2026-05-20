@@ -32,7 +32,7 @@ app.include_router(data.router)
 
 @app.on_event("startup")
 def startup():
-    Base.metadata.create_all(bind=engine)  # creates tables if they don't exist
+    Base.metadata.create_all(bind=engine, checkfirst=True)  # creates tables if they don't exist
     seed_admin()
 
 @app.get("/health")
