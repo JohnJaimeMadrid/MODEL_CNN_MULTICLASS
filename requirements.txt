@@ -9,6 +9,7 @@ fastapi
 pydantic[email]
 uvicorn[standard]
 jinja2
+python-dotenv
 
 # Database
 sqlalchemy

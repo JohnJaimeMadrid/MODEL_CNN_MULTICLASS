@@ -17,9 +17,9 @@ services:
     env_file:
       - .env
     volumes:
-      - ./dataset:/app/uploads
+      - ./dataset:/app/dataset
       - ./db:/app/db
-      - ./model/output:/app/model/output
+      - ./backend/model/output:/app/backend/model/output
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 30s

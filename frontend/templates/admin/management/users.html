@@ -1,0 +1,135 @@
+{% extends "base.html" %} {% block content %}
+
+<div class="min-h-screen bg-gray-950 text-white flex flex-col">
+  <!-- Sub-Navbar / Breadcrumbs -->
+  <nav class="bg-gray-900 border-b border-gray-800 px-6 py-3 flex justify-between items-center">
+    <div class="flex items-center gap-2 text-sm">
+      <a href="/admin/panel" class="text-gray-400 hover:text-blue-500 transition">Hub</a>
+      <span class="text-gray-600">/</span>
+      <span class="font-medium text-blue-400">User Management</span>
+    </div>
+    <div class="text-xs text-gray-500">
+      Total Users: <span id="totalCount" class="text-gray-300 font-mono">0</span>
+    </div>
+    <button onclick="logout()" class="text-sm text-gray-400 hover:text-white transition-colors duration-200">
+      Logout
+    </button>
+  </nav>
+
+  <div class="flex flex-1 overflow-hidden">
+    <!-- Left Sidebar -->
+    <aside class="w-80 bg-gray-900 border-r border-gray-800 p-6 flex flex-col gap-6 overflow-y-auto">
+
+      <!-- Search -->
+      <section>
+        <h3 class="text-xs uppercase tracking-widest text-gray-500 font-bold mb-3">Find User</h3>
+        <div class="relative">
+          <input
+            type="text"
+            id="userSearch"
+            placeholder="Username or email..."
+            class="w-full bg-gray-950 border border-gray-800 rounded-lg pl-10 pr-4 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition"
+          />
+          <svg class="w-4 h-4 text-gray-500 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+        </div>
+      </section>
+
+      <!-- Role Stats -->
+      <section class="bg-gray-800/40 border border-gray-700/50 rounded-xl p-4">
+        <h3 class="text-xs uppercase tracking-widest text-gray-500 font-bold mb-3">Breakdown</h3>
+        <div class="space-y-2">
+          <div class="flex justify-between items-center">
+            <span class="text-xs text-gray-400">Total</span>
+            <span id="statTotal" class="text-sm font-mono font-bold text-gray-200">0</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="px-2 py-0.5 bg-red-900/30 text-red-400 rounded text-[10px] border border-red-800/40">admin</span>
+            <span id="statAdmin" class="text-sm font-mono text-red-400">0</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="px-2 py-0.5 bg-blue-900/30 text-blue-400 rounded text-[10px] border border-blue-800/40">registered</span>
+            <span id="statRegistered" class="text-sm font-mono text-blue-400">0</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="px-2 py-0.5 bg-gray-800/50 text-gray-400 rounded text-[10px] border border-gray-700/50">guest</span>
+            <span id="statGuest" class="text-sm font-mono text-gray-400">0</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="mt-auto text-[10px] text-gray-600 leading-tight italic">
+        Role changes take effect on the user's next request.
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-8 overflow-y-auto">
+      <div class="bg-gray-900 border border-gray-800 rounded-2xl shadow-2xl flex flex-col min-h-[600px]">
+        <div class="p-6 border-b border-gray-800">
+          <h2 class="text-xl font-bold">User Registry</h2>
+        </div>
+
+        <div class="flex-1 overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-gray-800/30 text-gray-400 text-xs uppercase tracking-wider">
+                <th class="px-6 py-4 font-semibold">ID</th>
+                <th class="px-6 py-4 font-semibold">Username</th>
+                <th class="px-6 py-4 font-semibold">Email</th>
+                <th class="px-6 py-4 font-semibold">Role</th>
+                <th class="px-6 py-4 font-semibold">Joined</th>
+                <th class="px-6 py-4 font-semibold text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="userTableBody" class="divide-y divide-gray-800 text-sm">
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination Footer -->
+        <div class="p-6 border-t border-gray-800 flex justify-between items-center">
+          <span id="paginationInfo" class="text-xs text-gray-500">No entries</span>
+          <div id="paginationButtons" class="flex gap-2"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Role Edit Modal -->
+<div id="roleModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50">
+  <div class="bg-gray-900 border border-gray-700 rounded-2xl p-6 w-full max-w-sm shadow-2xl">
+    <h3 class="font-semibold mb-4">Change Role</h3>
+    <input type="hidden" id="editUserId">
+    <div class="space-y-3">
+      <div>
+        <label class="block text-xs text-gray-400 mb-1">New Role</label>
+        <select id="editUserRole"
+          class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:border-blue-500 outline-none">
+          <option value="admin">admin</option>
+          <option value="registered">registered</option>
+          <option value="guest">guest</option>
+        </select>
+      </div>
+      <p id="roleError" class="text-xs text-red-400 hidden"></p>
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeRoleModal()"
+          class="flex-1 py-2 rounded-lg text-sm border border-gray-700 hover:bg-gray-800 transition">
+          Cancel
+        </button>
+        <button onclick="submitRoleChange()"
+          class="flex-1 py-2 rounded-lg text-sm bg-blue-600 hover:bg-blue-700 transition">
+          Save
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% block scripts %}
+<script src="/static/js/admin/management/users.js"></script>
+{% endblock %}
+
+{% endblock %}

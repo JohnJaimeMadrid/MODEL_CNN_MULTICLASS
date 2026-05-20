@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="min-h-screen bg-gray-950 text-white font-sans">
+
+    <!-- Navbar -->
+    <nav class="bg-gray-900 border-b border-gray-800 px-6 py-4 flex justify-between items-center">
+        <div class="flex items-center gap-4">
+            <a href="/admin/panel" class="font-bold text-xl tracking-tight text-blue-500">CNN Multiclass</a>
+            <span class="text-[10px] uppercase tracking-widest bg-purple-600/20 text-purple-400 border border-purple-600/30 px-2 py-0.5 rounded-md">AI Model Studio</span>
+        </div>
+        <div class="flex items-center gap-6">
+            <a href="/admin/panel" class="text-sm text-gray-400 hover:text-white transition-colors">← Hub</a>
+            <button onclick="logout()" class="text-sm text-gray-400 hover:text-white transition-colors">Logout</button>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-6 mt-10 flex gap-8">
+
+        <!-- Left sidebar -->
+        <aside class="w-72 shrink-0 space-y-4">
+
+            <!-- Model status card -->
+            <div class="bg-gray-900 rounded-2xl p-6 border border-gray-800">
+                <h2 class="text-xs uppercase tracking-widest text-gray-500 mb-4">Model Status</h2>
+                <div class="flex items-center gap-3 mb-3">
+                    <span id="modelStatusDot" class="w-2.5 h-2.5 rounded-full bg-gray-600"></span>
+                    <span id="modelStatusText" class="text-sm font-medium text-gray-300">Loading…</span>
+                </div>
+                <p id="modelStatusDate" class="text-xs text-gray-500"></p>
+            </div>
+
+            <!-- Start training -->
+            <div class="bg-gray-900 rounded-2xl p-6 border border-gray-800">
+                <h2 class="text-xs uppercase tracking-widest text-gray-500 mb-4">Training</h2>
+                <p class="text-xs text-gray-500 mb-4 leading-relaxed">
+                    Trains the CNN on the current dataset. Existing model is replaced when the new one achieves better validation accuracy.
+                </p>
+                <button
+                    id="trainBtn"
+                    onclick="triggerTraining()"
+                    class="w-full bg-purple-600 hover:bg-purple-700 disabled:bg-gray-700 disabled:text-gray-500 disabled:cursor-not-allowed px-4 py-2.5 rounded-lg text-sm font-medium transition-colors">
+                    Start Training
+                </button>
+            </div>
+
+        </aside>
+
+        <!-- Main content -->
+        <main class="flex-1 min-w-0">
+
+            <header class="mb-6">
+                <h1 class="text-2xl font-bold">Training Runs</h1>
+                <p class="text-gray-400 text-sm mt-1">History of all model training jobs. Active runs refresh automatically every 5 s.</p>
+            </header>
+
+            <!-- Table -->
+            <div class="bg-gray-900 rounded-2xl border border-gray-800 overflow-hidden">
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="text-xs uppercase tracking-widest text-gray-500">
+                            <th class="px-4 py-3">Run</th>
+                            <th class="px-4 py-3">Status</th>
+                            <th class="px-4 py-3">Triggered By</th>
+                            <th class="px-4 py-3">Started</th>
+                            <th class="px-4 py-3">Finished</th>
+                            <th class="px-4 py-3">Duration</th>
+                        </tr>
+                    </thead>
+                    <tbody id="runsBody">
+                        <tr>
+                            <td colspan="6" class="py-10 text-center text-gray-500 text-sm">Loading…</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="mt-4 flex items-center justify-between text-sm text-gray-500">
+                <span id="paginationInfo">—</span>
+                <div id="paginationButtons" class="flex gap-1"></div>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/admin/training.js"></script>
+{% endblock %}

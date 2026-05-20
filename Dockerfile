@@ -4,6 +4,8 @@ FROM python:3.11-slim
 # Prevents .pyc files and enables real-time logs in Docker
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
+# Makes `import app.xxx` and `import model.xxx` resolve under backend/
+ENV PYTHONPATH=/app/backend
 
 WORKDIR /app
 
@@ -19,13 +21,11 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy application code
-COPY app/ ./app/
-COPY model/ ./model/
-COPY templates/ ./templates/
-COPY static/ ./static/
+COPY backend/  ./backend/
+COPY frontend/ ./frontend/
 
 # Create directories that volumes will mount into
-RUN mkdir -p dataset/training/classes dataset/test/temp db model/output
+RUN mkdir -p dataset/training dataset/test db backend/model/output
 
 EXPOSE 8000
 
