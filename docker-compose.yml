@@ -10,22 +10,14 @@ services:
       - 0.0.0.0
       - --port
       - "8000"
-      - --reload
-      - --reload-include
-      - "*.html"
-      - --reload-include
-      - "*.js"
+      - --workers
+      - "2"
     ports:
       - "8000:8000"
     volumes:
-      - ./app:/app/app
-      - ./templates:/app/templates
-      - ./static:/app/static
       - ./dataset:/app/uploads
       - ./db:/app/db
       - ./model/output:/app/model/output
-    env_file:
-      - .env
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 30s
