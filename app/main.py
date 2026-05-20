@@ -19,13 +19,16 @@ from app.seed import seed_admin
 
 app = FastAPI()
 
-_static_dir = Path(__file__).resolve().parent.parent / "static"
-app.mount("/static", StaticFiles(directory=str(_static_dir)), name="static")
+_static_dir  = Path(__file__).resolve().parent.parent / "static"
+_dataset_dir = Path(__file__).resolve().parent.parent / "dataset"
+app.mount("/static",  StaticFiles(directory=str(_static_dir)),  name="static")
+app.mount("/dataset", StaticFiles(directory=str(_dataset_dir)), name="dataset")
 
 app.include_router(auth.router)
 app.include_router(admin.router)
 app.include_router(pages.router)
 app.include_router(classes.router)
+app.include_router(data.router)
 
 @app.on_event("startup")
 def startup():
