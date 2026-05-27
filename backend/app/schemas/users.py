@@ -7,6 +7,11 @@ class UserRoleUpdate(BaseModel):
     role: UserRole
 
 
+class EncryptedBody(BaseModel):
+    ciphertext: str
+    iv: str
+
+
 class AdminUserOut(BaseModel):
     id:         int
     username:   str

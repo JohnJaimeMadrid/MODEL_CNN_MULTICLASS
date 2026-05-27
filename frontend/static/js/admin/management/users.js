@@ -6,6 +6,7 @@ let selfId        = null;
 
 // --- Init ---
 document.addEventListener("DOMContentLoaded", async () => {
+    await initFormKey(FORM_ENC_KEY);
     await loadSelf();
     loadStats();
     loadUsers();
@@ -74,8 +75,8 @@ function renderTable(items) {
     }
 
     tbody.innerHTML = items.map(u => {
-        const isSelf    = u.id === selfId;
-        const joined    = u.created_at ? new Date(u.created_at).toLocaleDateString() : "—";
+        const isSelf     = u.id === selfId;
+        const joined     = u.created_at ? new Date(u.created_at).toLocaleDateString() : "—";
         const actionsCls = isSelf ? "opacity-40 cursor-not-allowed" : "";
         const disabledAttr = isSelf ? "disabled" : "";
 
@@ -89,16 +90,11 @@ function renderTable(items) {
             <td class="px-6 py-4 text-gray-400 text-sm">${u.email || "—"}</td>
             <td class="px-6 py-4">${roleBadge(u.role)}</td>
             <td class="px-6 py-4 text-gray-500 text-sm">${joined}</td>
-            <td class="px-6 py-4 text-right space-x-2">
+            <td class="px-6 py-4 text-right">
                 <button onclick="${isSelf ? "" : `openRoleModal(${u.id}, '${u.role}')`}"
                     ${disabledAttr}
                     class="text-blue-500 hover:underline transition px-2 text-sm ${actionsCls}">
-                    Role
-                </button>
-                <button onclick="${isSelf ? "" : `deleteUser(${u.id}, '${u.username}')`}"
-                    ${disabledAttr}
-                    class="text-gray-400 hover:text-red-500 transition px-2 text-sm ${actionsCls}">
-                    Delete
+                    Change Role
                 </button>
             </td>
         </tr>`;
@@ -154,8 +150,8 @@ function changePage(page) {
 // --- Role Modal ---
 
 function openRoleModal(id, role) {
-    document.getElementById("editUserId").value    = id;
-    document.getElementById("editUserRole").value  = role;
+    document.getElementById("editUserId").value   = id;
+    document.getElementById("editUserRole").value = role;
     document.getElementById("roleError").classList.add("hidden");
     document.getElementById("roleModal").classList.remove("hidden");
 }
@@ -176,11 +172,13 @@ async function submitRoleChange() {
     const errorEl = document.getElementById("roleError");
     errorEl.classList.add("hidden");
 
+    const encrypted = await encryptPayload({ role });
+
     const res = await fetch(`/admin/users/${id}`, {
         method:      "PATCH",
         credentials: "include",
         headers:     { "Content-Type": "application/json" },
-        body:        JSON.stringify({ role }),
+        body:        JSON.stringify(encrypted),
     });
 
     if (!res.ok) {
@@ -191,31 +189,6 @@ async function submitRoleChange() {
     }
 
     closeRoleModal();
-    loadStats();
-    loadUsers();
-}
-
-// --- Delete ---
-
-async function deleteUser(id, username) {
-    if (!confirm(`Delete user "${username}"? This cannot be undone.`)) return;
-
-    const res = await fetch(`/admin/users/${id}`, {
-        method:      "DELETE",
-        credentials: "include",
-    });
-
-    if (!res.ok && res.status !== 204) {
-        const data = await res.json().catch(() => ({}));
-        alert(data.detail || "Failed to delete user");
-        return;
-    }
-
-    if (currentPage > 1) {
-        const rows = document.getElementById("userTableBody").querySelectorAll("tr");
-        if (rows.length === 1) currentPage--;
-    }
-
     loadStats();
     loadUsers();
 }

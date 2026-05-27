@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
-from sqlalchemy import func
 from app.database import get_db
 from app.models import User, UserRole
 from app.auth import require_admin
-from app.schemas.users import UserRoleUpdate
+from app.schemas.users import EncryptedBody
+from app.config import SECRET_KEY
+from app.crypto import decrypt_form_payload
 
 router = APIRouter(prefix="/admin/users", tags=["users"])
 
@@ -16,8 +16,6 @@ def _get_user_or_404(user_id: int, db: Session) -> User:
         raise HTTPException(status_code=404, detail="User not found")
     return user
 
-
-# --- List users ---
 
 @router.get("/")
 def list_users(
@@ -54,17 +52,15 @@ def list_users(
     }
 
 
-# --- Role stats for sidebar ---
-
 @router.get("/stats")
 def user_stats(
     db:    Session = Depends(get_db),
     actor          = Depends(require_admin),
 ):
-    total     = db.query(User).count()
-    admin_ct  = db.query(User).filter(User.role == UserRole.admin).count()
-    reg_ct    = db.query(User).filter(User.role == UserRole.registered).count()
-    guest_ct  = db.query(User).filter(User.role == UserRole.guest).count()
+    total    = db.query(User).count()
+    admin_ct = db.query(User).filter(User.role == UserRole.admin).count()
+    reg_ct   = db.query(User).filter(User.role == UserRole.registered).count()
+    guest_ct = db.query(User).filter(User.role == UserRole.guest).count()
 
     return {
         "total":      total,
@@ -74,45 +70,25 @@ def user_stats(
     }
 
 
-# --- Update role ---
-
 @router.patch("/{user_id}")
 def update_role(
     user_id: int,
-    body:    UserRoleUpdate,
+    body:    EncryptedBody,
     db:      Session = Depends(get_db),
     actor            = Depends(require_admin),
 ):
     if user_id == actor.id:
         raise HTTPException(status_code=400, detail="Cannot change your own role")
 
+    try:
+        data = decrypt_form_payload(body.ciphertext, body.iv, SECRET_KEY)
+        role = UserRole(data["role"])
+    except Exception:
+        raise HTTPException(status_code=422, detail="Invalid encrypted payload")
+
     target = _get_user_or_404(user_id, db)
-    target.role = body.role  # type: ignore
+    target.role = role  # type: ignore
     db.commit()
     db.refresh(target)
 
     return {"id": target.id, "role": target.role.value}
-
-
-# --- Delete user ---
-
-@router.delete("/{user_id}", status_code=204)
-def delete_user(
-    user_id: int,
-    db:      Session = Depends(get_db),
-    actor            = Depends(require_admin),
-):
-    if user_id == actor.id:
-        raise HTTPException(status_code=400, detail="Cannot delete your own account")
-
-    target = _get_user_or_404(user_id, db)
-
-    # Prevent deleting the last admin
-    if target.role == UserRole.admin:
-        admin_count = db.query(User).filter(User.role == UserRole.admin).count()
-        if admin_count <= 1:
-            raise HTTPException(status_code=400, detail="Cannot delete the only admin account")
-
-    db.delete(target)
-    db.commit()
-    return JSONResponse(status_code=204, content=None)

@@ -2,7 +2,8 @@ from typing import cast
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
-from app.config import TEMPLATES_DIR
+from app.config import TEMPLATES_DIR, SECRET_KEY
+from app.crypto import get_form_key_b64
 from app.models import User
 from app.auth import require_admin
 
@@ -31,4 +32,6 @@ def models(request: Request, user: User = Depends(require_admin)):
 
 @router.get("/users")
 def users(request: Request, user: User = Depends(require_admin)):
-    return templates.TemplateResponse(request, "admin/management/users.html")
+    return templates.TemplateResponse(request, "admin/management/users.html", {
+        "form_key": get_form_key_b64(SECRET_KEY)
+    })

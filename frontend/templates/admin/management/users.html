@@ -129,6 +129,8 @@
 </div>
 
 {% block scripts %}
+<script>const FORM_ENC_KEY = "{{ form_key }}";</script>
+<script src="/static/js/crypto-utils.js"></script>
 <script src="/static/js/admin/management/users.js"></script>
 {% endblock %}
 
