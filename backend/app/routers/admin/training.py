@@ -21,6 +21,8 @@ def _do_training(run_id: int) -> None:
     db = SessionLocal()
     try:
         run = db.query(TrainingRun).filter(TrainingRun.id == run_id).first()
+        if run is None:
+            return
         run.status     = TrainingStatus.running
         run.started_at = datetime.utcnow()
         db.commit()
@@ -28,6 +30,8 @@ def _do_training(run_id: int) -> None:
         run_training(dataset_dir=str(TRAINING_DIR), output_dir=MODEL_OUTPUT_DIR)
 
         run = db.query(TrainingRun).filter(TrainingRun.id == run_id).first()
+        if run is None:
+            return
         run.status            = TrainingStatus.done
         run.finished_at       = datetime.utcnow()
         run.model_output_path = MODEL_OUTPUT_DIR + "/modelo_entrenado.h5"

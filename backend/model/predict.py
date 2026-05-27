@@ -33,6 +33,9 @@ def predict_image(image_bytes: bytes) -> tuple[str, float]:
     if _model is None:
         _load()
 
+    assert _model is not None
+    assert _labels is not None
+
     # Model has Rescaling(1/255) baked in — pass raw pixel values (0-255)
     img = tf.image.decode_image(image_bytes, channels=3, expand_animations=False)
     img = tf.image.resize(img, [224, 224])
