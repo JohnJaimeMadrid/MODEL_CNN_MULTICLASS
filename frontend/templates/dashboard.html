@@ -12,81 +12,100 @@
         </div>
     </nav>
 
-    <!-- Content -->
-    <main class="max-w-2xl mx-auto mt-16 px-4">
-        <h1 class="text-2xl font-bold mb-2">Dashboard</h1>
-        <p class="text-gray-400 mb-10 text-sm">Upload an image to get a prediction</p>
+    <!-- Step 1: Model selection -->
+    <div id="stepModels" class="max-w-4xl mx-auto mt-12 px-6 pb-16">
+        <h1 class="text-2xl font-bold mb-1">Select a Model</h1>
+        <p class="text-gray-400 text-sm mb-8">Choose a trained model to run predictions with</p>
 
-        <!-- Upload box -->
-        <div class="bg-gray-900 rounded-xl p-8 border border-gray-800 text-center">
-            <input id="fileInput" type="file" accept="image/*" class="hidden"
-                onchange="handleFileSelected(this)">
+        <div id="modelsLoading" class="text-center py-16 text-gray-500 text-sm">Loading models…</div>
+        <div id="modelsEmpty" class="hidden text-center py-16">
+            <p class="text-gray-400">No trained models available yet.</p>
+            <p class="text-xs text-gray-600 mt-2">Ask an admin to train a model first.</p>
+        </div>
+        <div id="modelsGrid" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+    </div>
 
-            <div id="dropzone"
-                onclick="document.getElementById('fileInput').click()"
-                class="border-2 border-dashed border-gray-700 rounded-lg p-10 cursor-pointer hover:border-blue-500 transition">
+    <!-- Step 2: Inference panel -->
+    <div id="stepInfer" class="hidden max-w-2xl mx-auto mt-12 px-6 pb-16">
+
+        <!-- Back + model info -->
+        <div class="flex items-center gap-4 mb-8">
+            <button onclick="backToModels()"
+                class="text-sm text-gray-400 hover:text-white transition-colors">← Back</button>
+            <div>
+                <h1 class="text-xl font-bold" id="inferTitle">Run #—</h1>
+                <p class="text-xs text-gray-500" id="inferSubtitle"></p>
+            </div>
+        </div>
+
+        <!-- Mode toggle -->
+        <div class="flex gap-1 mb-5 p-1 bg-gray-900 border border-gray-800 rounded-xl w-fit">
+            <button onclick="setMode('upload')" id="modeUploadBtn"
+                class="px-4 py-1.5 text-sm rounded-lg transition-colors bg-blue-600/20 text-blue-400 border border-blue-600/30 font-medium">
+                Upload File
+            </button>
+            <button onclick="setMode('camera')" id="modeCameraBtn"
+                class="px-4 py-1.5 text-sm rounded-lg transition-colors text-gray-500 hover:text-gray-300 border border-transparent">
+                Live Camera
+            </button>
+        </div>
+
+        <!-- Upload panel -->
+        <div id="uploadPanel" class="bg-gray-900 rounded-xl border border-gray-800 p-6 mb-5">
+            <input type="file" id="fileInput" accept="image/*" class="hidden" onchange="onFileSelected(this)">
+            <div id="dropzone" onclick="document.getElementById('fileInput').click()"
+                class="border-2 border-dashed border-gray-700 rounded-lg p-10 cursor-pointer hover:border-blue-500 transition text-center">
                 <p class="text-gray-400 text-sm">Click to upload or drag an image here</p>
             </div>
-
-            <!-- Preview -->
-            <div id="preview" class="hidden mt-6">
-                <img id="previewImg" class="max-h-48 mx-auto rounded-lg object-contain">
-                <button onclick="submitPrediction()"
-                    class="mt-4 bg-blue-600 hover:bg-blue-700 px-6 py-2 rounded-lg text-sm font-medium transition">
+            <div id="filePreview" class="hidden mt-5 text-center">
+                <img id="previewImg" class="max-h-48 mx-auto rounded-lg object-contain mb-4">
+                <button onclick="runUploadInference()" id="runBtn"
+                    class="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-700 disabled:text-gray-500
+                           disabled:cursor-not-allowed px-6 py-2 rounded-lg text-sm font-medium transition-colors">
                     Run Prediction
                 </button>
             </div>
-
-            <!-- Result -->
-            <div id="result" class="hidden mt-6 bg-gray-800 rounded-lg p-4 text-left">
-                <p class="text-xs text-gray-400 mb-1">Predicted class</p>
-                <p id="resultClass" class="text-lg font-bold"></p>
-                <p id="resultConfidence" class="text-sm text-gray-400 mt-1"></p>
-            </div>
         </div>
-    </main>
+
+        <!-- Camera panel -->
+        <div id="cameraPanel" class="hidden bg-gray-900 rounded-xl border border-gray-800 p-6 mb-5">
+            <div class="relative mb-4 bg-black rounded-xl overflow-hidden" style="aspect-ratio:4/3">
+                <video id="cameraFeed" autoplay playsinline class="w-full h-full object-cover"></video>
+                <div id="cameraPlaceholder"
+                    class="absolute inset-0 flex items-center justify-center text-gray-600 text-sm">
+                    Camera not started
+                </div>
+            </div>
+            <p id="cameraError" class="hidden text-xs text-red-400 mb-3 px-1"></p>
+            <div class="flex gap-2">
+                <button onclick="toggleCamera()" id="startCameraBtn"
+                    class="flex-1 bg-gray-700 hover:bg-gray-600 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors">
+                    Start Camera
+                </button>
+                <button onclick="captureAndTest()" id="captureBtn" disabled
+                    class="flex-1 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-700 disabled:text-gray-500
+                           disabled:cursor-not-allowed px-4 py-2.5 rounded-lg text-sm font-medium transition-colors">
+                    Capture &amp; Test
+                </button>
+            </div>
+            <canvas id="cameraCanvas" class="hidden"></canvas>
+        </div>
+
+        <!-- Result card -->
+        <div id="inferResult" class="hidden bg-gray-900 rounded-xl border border-gray-800 p-6">
+            <p class="text-xs uppercase tracking-widest text-gray-500 mb-4">Result</p>
+            <img id="inferImage" src="" alt="Tested image"
+                 class="hidden w-full rounded-xl object-cover max-h-52 mb-5 border border-gray-800">
+            <p class="text-2xl font-bold text-white mb-0.5" id="inferClass">—</p>
+            <p class="text-xs text-gray-500 mb-5">Top prediction</p>
+            <div id="inferScores" class="space-y-2"></div>
+        </div>
+
+    </div>
 </div>
 
 {% endblock %}
 
 {% block scripts %}
-<script>
-function handleFileSelected(input) {
-    const file = input.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = e => {
-        document.getElementById("previewImg").src = e.target.result;
-        document.getElementById("preview").classList.remove("hidden");
-        document.getElementById("result").classList.add("hidden");
-    };
-    reader.readAsDataURL(file);
-}
-
-async function submitPrediction() {
-    const file = document.getElementById("fileInput").files[0];
-    if (!file) return;
-
-    const form = new FormData();
-    form.append("file", file);
-
-    const res = await fetch("/predict", {
-        method: "POST",
-        credentials: "include",   // sends cookie
-        body: form                // no Content-Type header — browser sets multipart boundary
-    });
-
-    const data = await res.json();
-
-    if (!res.ok) {
-        alert(data.detail || "Prediction failed");
-        return;
-    }
-
-    document.getElementById("resultClass").textContent      = data.predicted_class;
-    document.getElementById("resultConfidence").textContent = `Confidence: ${data.confidence}%`;
-    document.getElementById("result").classList.remove("hidden");
-}
-</script>
+<script src="/static/js/predict.js"></script>
 {% endblock %}

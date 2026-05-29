@@ -15,7 +15,7 @@ from app.database import get_db
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 from app.config import STATIC_DIR, DATASET_DIR
-from app.routers import auth, pages, predict
+from app.routers import auth, pages, predict, models
 from app.routers.admin import admin, classes, data, training, users
 from app.seed import seed_admin
 from app.models import TrainingRun, TrainingStatus
@@ -29,6 +29,7 @@ app.include_router(auth.router)
 app.include_router(admin.router)
 app.include_router(pages.router)
 app.include_router(predict.router)
+app.include_router(models.router)
 app.include_router(classes.router)
 app.include_router(data.router)
 app.include_router(training.router)

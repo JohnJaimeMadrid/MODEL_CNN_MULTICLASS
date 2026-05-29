@@ -72,8 +72,7 @@ async function handleRegister() {
         return;
     }
 
-    // redirect to dashboard for routing
-    window.location.href = "/dashboard";
+    window.location.href = "/auth/login";
 }
 
 function logout() {
