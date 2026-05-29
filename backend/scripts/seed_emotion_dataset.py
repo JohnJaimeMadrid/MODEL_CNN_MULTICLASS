@@ -34,10 +34,16 @@ os.chdir(_PROJECT_ROOT)
 _KAGGLE_JSON = Path.home() / ".kaggle" / "kaggle.json"
 
 def _setup_kaggle_auth():
+    # Already set externally (e.g. Dokploy env var) — nothing to do
+    if os.environ.get("KAGGLE_API_TOKEN") or (
+        os.environ.get("KAGGLE_USERNAME") and os.environ.get("KAGGLE_KEY")
+    ):
+        return
+
     if not _KAGGLE_JSON.exists():
         raise FileNotFoundError(
             f"Kaggle credentials not found at {_KAGGLE_JSON}.\n"
-            "Download your API token from https://www.kaggle.com/settings/account"
+            "Set KAGGLE_API_TOKEN env var or place kaggle.json at that path."
         )
     raw = _KAGGLE_JSON.read_text().strip()
     if raw.startswith("KGAT_"):
