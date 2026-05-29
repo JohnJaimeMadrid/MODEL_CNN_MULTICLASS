@@ -127,61 +127,11 @@ function initTestPanel(run) {
     document.getElementById("testReady").classList.toggle("hidden", !ready);
 }
 
-async function runInference() {
-    const input = document.getElementById("testFileInput");
-    if (!input.files || input.files.length === 0) {
-        showToast("Select an image first", "warn");
-        return;
-    }
-
-    const btn = document.getElementById("inferBtn");
-    btn.disabled    = true;
-    btn.textContent = "Running…";
-
-    const formData = new FormData();
-    formData.append("file", input.files[0]);
-
-    try {
-        const res = await fetch(`/admin/training/runs/${RUN_ID}/predict`, {
-            method:      "POST",
-            credentials: "include",
-            body:        formData,
-        });
-        const data = await res.json();
-        if (!res.ok) {
-            showToast(data.detail || "Inference failed", "error");
-            return;
-        }
-        renderInferenceResult(data);
-    } finally {
-        btn.disabled    = false;
-        btn.textContent = "Run Inference";
-    }
-}
-
 function renderInferenceResult(data) {
     document.getElementById("inferResult").classList.remove("hidden");
     document.getElementById("inferClass").textContent  = data.predicted_class;
     document.getElementById("inferConf").textContent   = data.confidence.toFixed(1) + "%";
     document.getElementById("inferBar").style.width    = data.confidence + "%";
-}
-
-// --- Test mode toggle ---
-
-function setTestMode(mode) {
-    const isCamera = mode === "camera";
-
-    document.getElementById("testUploadPanel").classList.toggle("hidden", isCamera);
-    document.getElementById("testCameraPanel").classList.toggle("hidden", !isCamera);
-    document.getElementById("inferResult").classList.add("hidden");
-
-    const activeClass   = "bg-purple-600/20 text-purple-400 border border-purple-600/30 font-medium";
-    const inactiveClass = "text-gray-500 hover:text-gray-300 border border-transparent";
-
-    document.getElementById("testModeUpload").className = `px-4 py-1.5 text-sm rounded-lg transition-colors ${isCamera ? inactiveClass : activeClass}`;
-    document.getElementById("testModeCamera").className = `px-4 py-1.5 text-sm rounded-lg transition-colors ${isCamera ? activeClass : inactiveClass}`;
-
-    if (!isCamera) stopCamera();
 }
 
 // --- Camera ---
