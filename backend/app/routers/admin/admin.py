@@ -30,6 +30,10 @@ def data(request: Request, user: User = Depends(require_admin)):
 def models(request: Request, user: User = Depends(require_admin)):
     return templates.TemplateResponse(request, "admin/management/models.html")
 
+@router.get("/models/{run_id}")
+def model_detail(run_id: int, request: Request, user: User = Depends(require_admin)):
+    return templates.TemplateResponse(request, "admin/management/model_detail.html", {"run_id": run_id})
+
 @router.get("/users")
 def users(request: Request, user: User = Depends(require_admin)):
     return templates.TemplateResponse(request, "admin/management/users.html", {

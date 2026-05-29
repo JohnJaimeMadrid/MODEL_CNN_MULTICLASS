@@ -34,11 +34,11 @@
             <div class="bg-gray-900 rounded-2xl p-6 border border-gray-800">
                 <h2 class="text-xs uppercase tracking-widest text-gray-500 mb-4">Training</h2>
                 <p class="text-xs text-gray-500 mb-4 leading-relaxed">
-                    Trains the CNN on the current dataset. Existing model is replaced when the new one achieves better validation accuracy.
+                    Select which classes to include, then train the CNN. A snapshot is kept per run.
                 </p>
                 <button
                     id="trainBtn"
-                    onclick="triggerTraining()"
+                    onclick="openClassModal()"
                     class="w-full bg-purple-600 hover:bg-purple-700 disabled:bg-gray-700 disabled:text-gray-500 disabled:cursor-not-allowed px-4 py-2.5 rounded-lg text-sm font-medium transition-colors">
                     Start Training
                 </button>
@@ -65,11 +65,14 @@
                             <th class="px-4 py-3">Started</th>
                             <th class="px-4 py-3">Finished</th>
                             <th class="px-4 py-3">Duration</th>
+                            <th class="px-4 py-3">Accuracy</th>
+                            <th class="px-4 py-3">Epochs</th>
+                            <th class="px-4 py-3">Details</th>
                         </tr>
                     </thead>
                     <tbody id="runsBody">
                         <tr>
-                            <td colspan="6" class="py-10 text-center text-gray-500 text-sm">Loading…</td>
+                            <td colspan="9" class="py-10 text-center text-gray-500 text-sm">Loading…</td>
                         </tr>
                     </tbody>
                 </table>
@@ -83,6 +86,40 @@
 
         </main>
     </div>
+
+    <!-- Class Selection Modal -->
+    <div id="classModal" class="fixed inset-0 bg-black/70 flex items-center justify-center z-50 hidden">
+        <div class="bg-gray-900 border border-gray-800 rounded-2xl p-6 w-full max-w-md shadow-2xl">
+            <h2 class="text-lg font-bold mb-1">Select Classes for Training</h2>
+            <p class="text-xs text-gray-500 mb-4">Minimum 2 classes required. Images per class shown on the right.</p>
+
+            <div class="flex gap-3 mb-3">
+                <button onclick="selectAllClasses(true)"  class="text-xs text-blue-400 hover:underline">Select All</button>
+                <button onclick="selectAllClasses(false)" class="text-xs text-gray-500 hover:underline">Clear All</button>
+            </div>
+
+            <div id="classCheckboxList" class="max-h-60 overflow-y-auto space-y-1 mb-4 pr-1">
+                <p class="text-sm text-gray-500 py-4 text-center">Loading classes…</p>
+            </div>
+
+            <p id="classSelectionError" class="text-xs text-red-400 mb-3 hidden">
+                Please select at least 2 classes.
+            </p>
+
+            <div class="flex gap-3 justify-end">
+                <button onclick="closeClassModal()"
+                    class="px-4 py-2 text-sm bg-gray-800 hover:bg-gray-700 rounded-lg transition-colors">
+                    Cancel
+                </button>
+                <button onclick="confirmAndTrain()"
+                    id="confirmTrainBtn"
+                    class="px-4 py-2 text-sm bg-purple-600 hover:bg-purple-700 rounded-lg font-medium transition-colors">
+                    Start Training
+                </button>
+            </div>
+        </div>
+    </div>
+
 </div>
 
 {% endblock %}

@@ -32,9 +32,23 @@ app.include_router(data.router)
 app.include_router(training.router)
 app.include_router(users.router)
 
+_MIGRATIONS = [
+    "ALTER TABLE training_runs ADD COLUMN selected_classes TEXT",
+    "ALTER TABLE training_runs ADD COLUMN accuracy REAL",
+    "ALTER TABLE training_runs ADD COLUMN loss REAL",
+    "ALTER TABLE training_runs ADD COLUMN epochs_run INTEGER",
+]
+
 @app.on_event("startup")
 def startup():
-    Base.metadata.create_all(bind=engine, checkfirst=True)  # creates tables if they don't exist
+    Base.metadata.create_all(bind=engine, checkfirst=True)
+    with engine.connect() as conn:
+        for stmt in _MIGRATIONS:
+            try:
+                conn.execute(text(stmt))
+                conn.commit()
+            except Exception:
+                pass
     seed_admin()
 
 @app.get("/health")

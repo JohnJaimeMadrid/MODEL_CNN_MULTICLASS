@@ -28,6 +28,33 @@ def reset_model() -> None:
     _labels = None
 
 
+def predict_with_model(model_dir: str, image_bytes: bytes) -> tuple[str, float]:
+    """Load a specific run's model fresh (no caching) and return (class_name, confidence)."""
+    from pathlib import Path as _P
+    dir_path    = _P(model_dir)
+    model_path  = dir_path / "modelo_entrenado.h5"
+    labels_path = dir_path / "labels.json"
+
+    if not model_path.exists():
+        raise FileNotFoundError(f"No model at {model_path}")
+    if not labels_path.exists():
+        raise FileNotFoundError(f"No labels at {labels_path}")
+
+    m = tf.keras.models.load_model(str(model_path))
+    with open(labels_path, encoding="utf-8") as f:
+        labels = json.load(f)
+
+    img = tf.image.decode_image(image_bytes, channels=3, expand_animations=False)
+    img = tf.image.resize(img, [224, 224])
+    img = tf.cast(img, tf.float32)
+    img = tf.expand_dims(img, 0)
+
+    preds = m.predict(img, verbose=0)
+    idx   = int(np.argmax(preds[0]))
+    confidence = round(float(preds[0][idx]) * 100, 2)
+    return labels[idx], confidence
+
+
 def predict_image(image_bytes: bytes) -> tuple[str, float]:
     """Return (class_name, confidence_percent). Raises FileNotFoundError if model absent."""
     if _model is None:

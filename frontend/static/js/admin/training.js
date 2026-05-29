@@ -2,15 +2,70 @@
 let currentPage  = 1;
 let totalPages   = 1;
 let pollInterval = null;
+let _allClasses  = [];
 
 // --- Init ---
 document.addEventListener("DOMContentLoaded", () => {
     loadRuns();
 });
 
+// --- Class Selection Modal ---
+
+async function openClassModal() {
+    const list = document.getElementById("classCheckboxList");
+    list.innerHTML = `<p class="text-sm text-gray-500 py-4 text-center">Loading classes…</p>`;
+    document.getElementById("classSelectionError").classList.add("hidden");
+    document.getElementById("classModal").classList.remove("hidden");
+
+    const res = await fetch("/admin/classes/?page=1&limit=200", { credentials: "include" });
+    if (!res.ok) {
+        list.innerHTML = `<p class="text-sm text-red-400 py-4 text-center">Failed to load classes.</p>`;
+        return;
+    }
+    const data = await res.json();
+    _allClasses = data.items || [];
+
+    if (_allClasses.length === 0) {
+        list.innerHTML = `<p class="text-sm text-gray-400 py-4 text-center">No classes found. Add classes first.</p>`;
+        return;
+    }
+
+    list.innerHTML = _allClasses.map(cls => `
+        <label class="flex items-center gap-3 cursor-pointer hover:bg-gray-800/40 px-2 py-1.5 rounded transition-colors">
+            <input type="checkbox" value="${cls.name}" checked
+                class="accent-purple-500 w-4 h-4 shrink-0">
+            <span class="text-sm text-gray-200 flex-1">${cls.name}</span>
+            <span class="text-xs text-gray-500">${cls.image_count} imgs</span>
+        </label>
+    `).join("");
+}
+
+function closeClassModal() {
+    document.getElementById("classModal").classList.add("hidden");
+}
+
+function selectAllClasses(checked) {
+    document.querySelectorAll("#classCheckboxList input[type=checkbox]")
+        .forEach(cb => cb.checked = checked);
+}
+
+async function confirmAndTrain() {
+    const selected = [
+        ...document.querySelectorAll("#classCheckboxList input[type=checkbox]:checked")
+    ].map(cb => cb.value);
+
+    if (selected.length < 2) {
+        document.getElementById("classSelectionError").classList.remove("hidden");
+        return;
+    }
+    document.getElementById("classSelectionError").classList.add("hidden");
+    closeClassModal();
+    await triggerTraining(selected);
+}
+
 // --- Trigger training ---
 
-async function triggerTraining() {
+async function triggerTraining(selected_classes) {
     const btn = document.getElementById("trainBtn");
     btn.disabled    = true;
     btn.textContent = "Starting…";
@@ -18,6 +73,8 @@ async function triggerTraining() {
     const res = await fetch("/admin/training/run", {
         method:      "POST",
         credentials: "include",
+        headers:     { "Content-Type": "application/json" },
+        body:        JSON.stringify({ selected_classes }),
     });
 
     if (res.status === 409) {
@@ -61,7 +118,7 @@ function renderTable(items) {
     if (items.length === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="6" class="py-10 text-center text-gray-500 text-sm">
+                <td colspan="9" class="py-10 text-center text-gray-500 text-sm">
                     No training runs yet. Click "Start Training" to begin.
                 </td>
             </tr>`;
@@ -74,6 +131,11 @@ function renderTable(items) {
         const duration = run.started_at && run.finished_at
             ? formatDuration(new Date(run.started_at), new Date(run.finished_at))
             : "—";
+        const accuracy = run.accuracy != null ? (run.accuracy * 100).toFixed(1) + "%" : "—";
+        const epochs   = run.epochs_run ?? "—";
+        const details  = `<a href="/admin/models/${run.id}"
+            class="text-xs text-blue-400 hover:text-blue-300 hover:underline transition-colors">Details →</a>`;
+
         return `
         <tr class="border-t border-gray-800 hover:bg-gray-800/30 transition-colors">
             <td class="px-4 py-3 text-sm text-gray-400">#${run.id}</td>
@@ -82,6 +144,9 @@ function renderTable(items) {
             <td class="px-4 py-3 text-sm text-gray-400">${started}</td>
             <td class="px-4 py-3 text-sm text-gray-400">${finished}</td>
             <td class="px-4 py-3 text-sm text-gray-400">${duration}</td>
+            <td class="px-4 py-3 text-sm text-gray-300">${accuracy}</td>
+            <td class="px-4 py-3 text-sm text-gray-400">${epochs}</td>
+            <td class="px-4 py-3">${details}</td>
         </tr>`;
     }).join("");
 }

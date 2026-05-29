@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="min-h-screen bg-gray-950 text-white font-sans">
+
+    <!-- Navbar -->
+    <nav class="bg-gray-900 border-b border-gray-800 px-6 py-4 flex justify-between items-center">
+        <div class="flex items-center gap-4">
+            <a href="/admin/panel" class="font-bold text-xl tracking-tight text-blue-500">CNN Multiclass</a>
+            <span class="text-[10px] uppercase tracking-widest bg-purple-600/20 text-purple-400 border border-purple-600/30 px-2 py-0.5 rounded-md">AI Model Studio</span>
+        </div>
+        <div class="flex items-center gap-6">
+            <a href="/admin/models" class="text-sm text-gray-400 hover:text-white transition-colors">← All Runs</a>
+            <a href="/admin/panel"  class="text-sm text-gray-400 hover:text-white transition-colors">Hub</a>
+            <button onclick="logout()" class="text-sm text-gray-400 hover:text-white transition-colors">Logout</button>
+        </div>
+    </nav>
+
+    <div class="max-w-5xl mx-auto px-6 mt-10 pb-16">
+
+        <!-- Run header -->
+        <div id="runHeader" class="mb-8">
+            <div class="flex items-center gap-4 mb-3">
+                <h1 class="text-2xl font-bold">Run #{{ run_id }}</h1>
+                <span id="headerBadge"></span>
+                <span id="pollingSpinner" class="hidden text-xs text-blue-400 animate-pulse">Updating…</span>
+            </div>
+            <div class="flex flex-wrap gap-6 text-sm text-gray-400 mb-3">
+                <span>Triggered by <span id="headerUser" class="text-gray-200">—</span></span>
+                <span>Started <span id="headerStarted" class="text-gray-200">—</span></span>
+                <span>Finished <span id="headerFinished" class="text-gray-200">—</span></span>
+                <span>Duration <span id="headerDuration" class="text-gray-200">—</span></span>
+            </div>
+            <div id="headerClasses" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Tab bar -->
+        <div class="flex gap-1 mb-6 border-b border-gray-800">
+            <button onclick="switchTab('status')"  id="tab-status"  class="tab-btn px-4 py-2 text-sm rounded-t-lg transition-colors">Status</button>
+            <button onclick="switchTab('test')"    id="tab-test"    class="tab-btn px-4 py-2 text-sm rounded-t-lg transition-colors">Test</button>
+            <button onclick="switchTab('matrix')"  id="tab-matrix"  class="tab-btn px-4 py-2 text-sm rounded-t-lg transition-colors">Confusion Matrix</button>
+            <button onclick="switchTab('metrics')" id="tab-metrics" class="tab-btn px-4 py-2 text-sm rounded-t-lg transition-colors">Precision View</button>
+        </div>
+
+        <!-- Status panel -->
+        <div id="panel-status" class="tab-panel">
+            <div id="statusPending" class="hidden text-center py-16">
+                <div class="text-4xl mb-4">⏳</div>
+                <p class="text-gray-400">Training is queued. Page refreshes automatically.</p>
+            </div>
+            <div id="statusRunning" class="hidden text-center py-16">
+                <div class="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                <p class="text-gray-400">Training in progress… checking every 5 seconds.</p>
+            </div>
+            <div id="statusFailed" class="hidden text-center py-16">
+                <div class="text-4xl mb-4">❌</div>
+                <p class="text-red-400 font-medium">Training failed.</p>
+            </div>
+            <div id="statusDone" class="hidden">
+                <!-- Metrics cards -->
+                <div class="grid grid-cols-3 gap-4 mb-8">
+                    <div class="bg-gray-900 rounded-2xl p-5 border border-gray-800 text-center">
+                        <p class="text-xs uppercase tracking-widest text-gray-500 mb-2">Accuracy</p>
+                        <p id="metricAccuracy" class="text-3xl font-bold text-green-400">—</p>
+                    </div>
+                    <div class="bg-gray-900 rounded-2xl p-5 border border-gray-800 text-center">
+                        <p class="text-xs uppercase tracking-widest text-gray-500 mb-2">Loss</p>
+                        <p id="metricLoss" class="text-3xl font-bold text-yellow-400">—</p>
+                    </div>
+                    <div class="bg-gray-900 rounded-2xl p-5 border border-gray-800 text-center">
+                        <p class="text-xs uppercase tracking-widest text-gray-500 mb-2">Epochs Run</p>
+                        <p id="metricEpochs" class="text-3xl font-bold text-blue-400">—</p>
+                    </div>
+                </div>
+                <!-- Charts -->
+                <div class="grid grid-cols-2 gap-6">
+                    <div class="bg-gray-900 rounded-2xl border border-gray-800 overflow-hidden">
+                        <p class="text-xs uppercase tracking-widest text-gray-500 px-4 pt-4 mb-2">Accuracy</p>
+                        <img id="chartAccuracy" src="" alt="Accuracy chart" class="w-full">
+                    </div>
+                    <div class="bg-gray-900 rounded-2xl border border-gray-800 overflow-hidden">
+                        <p class="text-xs uppercase tracking-widest text-gray-500 px-4 pt-4 mb-2">Loss</p>
+                        <img id="chartLoss" src="" alt="Loss chart" class="w-full">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Test panel -->
+        <div id="panel-test" class="tab-panel hidden">
+            <div id="testNotReady" class="hidden text-center py-16">
+                <p class="text-gray-400">Testing is only available for completed runs.</p>
+            </div>
+            <div id="testReady" class="hidden max-w-md">
+                <div class="bg-gray-900 rounded-2xl border border-gray-800 p-6 mb-6">
+                    <h2 class="text-sm font-semibold mb-4 text-gray-300">Upload an image to test this model</h2>
+                    <input
+                        type="file"
+                        id="testFileInput"
+                        accept="image/*"
+                        class="block w-full text-sm text-gray-400 mb-4
+                               file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0
+                               file:text-sm file:font-medium file:bg-purple-600/20 file:text-purple-400
+                               hover:file:bg-purple-600/30 cursor-pointer">
+                    <button
+                        onclick="runInference()"
+                        id="inferBtn"
+                        class="w-full bg-purple-600 hover:bg-purple-700 disabled:bg-gray-700 disabled:text-gray-500
+                               disabled:cursor-not-allowed px-4 py-2.5 rounded-lg text-sm font-medium transition-colors">
+                        Run Inference
+                    </button>
+                </div>
+                <div id="inferResult" class="hidden bg-gray-900 rounded-2xl border border-gray-800 p-6">
+                    <p class="text-xs uppercase tracking-widest text-gray-500 mb-3">Result</p>
+                    <p class="text-2xl font-bold text-white mb-1" id="inferClass">—</p>
+                    <div class="flex items-center gap-3 mt-3">
+                        <div class="flex-1 bg-gray-800 rounded-full h-2 overflow-hidden">
+                            <div id="inferBar" class="bg-green-500 h-2 rounded-full transition-all" style="width:0%"></div>
+                        </div>
+                        <span id="inferConf" class="text-sm text-gray-400 w-12 text-right">—</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Confusion Matrix panel -->
+        <div id="panel-matrix" class="tab-panel hidden">
+            <div id="matrixLoading" class="text-center py-10 text-gray-500 text-sm">Loading…</div>
+            <div id="matrixUnavailable" class="hidden text-center py-16">
+                <p class="text-gray-400">No test data available — confusion matrix was not computed.</p>
+                <p class="text-xs text-gray-600 mt-2">Add images to <code>dataset/test/{class}/</code> before training to enable this.</p>
+            </div>
+            <div id="matrixContent" class="hidden overflow-x-auto">
+                <p class="text-xs text-gray-500 mb-4">Rows = actual class &nbsp;·&nbsp; Columns = predicted class &nbsp;·&nbsp; Diagonal = correct</p>
+                <div id="matrixTable"></div>
+            </div>
+        </div>
+
+        <!-- Precision View panel -->
+        <div id="panel-metrics" class="tab-panel hidden">
+            <div id="metricsLoading" class="text-center py-10 text-gray-500 text-sm">Loading…</div>
+            <div id="metricsUnavailable" class="hidden text-center py-16">
+                <p class="text-gray-400">No test data available — per-class metrics were not computed.</p>
+            </div>
+            <div id="metricsContent" class="hidden">
+                <div class="bg-gray-900 rounded-2xl border border-gray-800 overflow-hidden">
+                    <table class="w-full text-left text-sm">
+                        <thead>
+                            <tr class="text-xs uppercase tracking-widest text-gray-500 border-b border-gray-800">
+                                <th class="px-4 py-3">Class</th>
+                                <th class="px-4 py-3">Precision</th>
+                                <th class="px-4 py-3">Recall</th>
+                                <th class="px-4 py-3">F1-Score</th>
+                                <th class="px-4 py-3">Support</th>
+                            </tr>
+                        </thead>
+                        <tbody id="metricsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>const RUN_ID = {{ run_id }};</script>
+<script src="/static/js/admin/management/model_detail.js"></script>
+{% endblock %}
