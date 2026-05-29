@@ -205,13 +205,13 @@ async def predict_with_run(
 
     contents = await file.read()
     try:
-        predicted_class, confidence = predict_with_model(run.model_output_path, contents)
+        result = predict_with_model(run.model_output_path, contents)
     except FileNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Inference error: {e}")
 
-    return {"predicted_class": predicted_class, "confidence": confidence}
+    return result
 
 
 @router.get("/runs/{run_id}/confusion-matrix")

@@ -127,11 +127,82 @@ function initTestPanel(run) {
     document.getElementById("testReady").classList.toggle("hidden", !ready);
 }
 
-function renderInferenceResult(data) {
+async function runInference() {
+    const input = document.getElementById("testFileInput");
+    if (!input.files || input.files.length === 0) {
+        showToast("Select an image first", "warn");
+        return;
+    }
+
+    const file = input.files[0];
+    const btn  = document.getElementById("inferBtn");
+    btn.disabled    = true;
+    btn.textContent = "Running…";
+
+    const imageDataUrl = await new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = e => resolve(e.target.result);
+        reader.readAsDataURL(file);
+    });
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+        const res  = await fetch(`/admin/training/runs/${RUN_ID}/predict`, {
+            method: "POST", credentials: "include", body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok) { showToast(data.detail || "Inference failed", "error"); return; }
+        renderInferenceResult(data, imageDataUrl);
+    } finally {
+        btn.disabled    = false;
+        btn.textContent = "Run Inference";
+    }
+}
+
+function renderInferenceResult(data, imageDataUrl) {
     document.getElementById("inferResult").classList.remove("hidden");
-    document.getElementById("inferClass").textContent  = data.predicted_class;
-    document.getElementById("inferConf").textContent   = data.confidence.toFixed(1) + "%";
-    document.getElementById("inferBar").style.width    = data.confidence + "%";
+
+    const imgEl = document.getElementById("inferImage");
+    if (imageDataUrl) {
+        imgEl.src = imageDataUrl;
+        imgEl.classList.remove("hidden");
+    } else {
+        imgEl.classList.add("hidden");
+    }
+
+    document.getElementById("inferClass").textContent = data.predicted_class;
+
+    document.getElementById("inferScores").innerHTML = data.all_scores.map(s => {
+        const isTop    = s.class === data.predicted_class;
+        const barColor = isTop ? "bg-green-500" : "bg-blue-500";
+        const label    = isTop ? "text-white font-medium" : "text-gray-400";
+        const conf     = isTop ? "text-green-400 font-medium" : "text-gray-500";
+        return `<div class="flex items-center gap-3">
+            <span class="text-sm ${label} w-28 truncate" title="${s.class}">${s.class}</span>
+            <div class="flex-1 bg-gray-800 rounded-full h-1.5 overflow-hidden">
+                <div class="${barColor} h-1.5 rounded-full" style="width:${s.confidence}%"></div>
+            </div>
+            <span class="text-sm ${conf} w-12 text-right">${s.confidence.toFixed(1)}%</span>
+        </div>`;
+    }).join("");
+}
+
+// --- Test mode toggle ---
+
+function setTestMode(mode) {
+    const isCamera = mode === "camera";
+    document.getElementById("testUploadPanel").classList.toggle("hidden", isCamera);
+    document.getElementById("testCameraPanel").classList.toggle("hidden", !isCamera);
+    document.getElementById("inferResult").classList.add("hidden");
+
+    const active   = "px-4 py-1.5 text-sm rounded-lg transition-colors bg-purple-600/20 text-purple-400 border border-purple-600/30 font-medium";
+    const inactive = "px-4 py-1.5 text-sm rounded-lg transition-colors text-gray-500 hover:text-gray-300 border border-transparent";
+    document.getElementById("testModeUpload").className = isCamera ? inactive : active;
+    document.getElementById("testModeCamera").className = isCamera ? active   : inactive;
+
+    if (!isCamera) stopCamera();
 }
 
 // --- Camera ---
@@ -195,20 +266,19 @@ async function captureAndTest() {
     captureBtn.disabled    = true;
     captureBtn.textContent = "Running…";
 
+    const imageDataUrl = canvas.toDataURL("image/jpeg", 0.92);
+
     canvas.toBlob(async (blob) => {
         try {
             const formData = new FormData();
             formData.append("file", blob, "capture.jpg");
 
-            const res = await fetch(`/admin/training/runs/${RUN_ID}/predict`, {
+            const res  = await fetch(`/admin/training/runs/${RUN_ID}/predict`, {
                 method: "POST", credentials: "include", body: formData,
             });
             const data = await res.json();
-            if (!res.ok) {
-                showToast(data.detail || "Inference failed", "error");
-                return;
-            }
-            renderInferenceResult(data);
+            if (!res.ok) { showToast(data.detail || "Inference failed", "error"); return; }
+            renderInferenceResult(data, imageDataUrl);
         } finally {
             captureBtn.disabled    = false;
             captureBtn.textContent = "Capture & Test";

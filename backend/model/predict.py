@@ -28,8 +28,8 @@ def reset_model() -> None:
     _labels = None
 
 
-def predict_with_model(model_dir: str, image_bytes: bytes) -> tuple[str, float]:
-    """Load a specific run's model fresh (no caching) and return (class_name, confidence)."""
+def predict_with_model(model_dir: str, image_bytes: bytes) -> dict:
+    """Load a specific run's model fresh (no caching) and return all class scores."""
     from pathlib import Path as _P
     dir_path    = _P(model_dir)
     model_path  = dir_path / "modelo_entrenado.h5"
@@ -50,9 +50,16 @@ def predict_with_model(model_dir: str, image_bytes: bytes) -> tuple[str, float]:
     img = tf.expand_dims(img, 0)
 
     preds = m.predict(img, verbose=0)
-    idx   = int(np.argmax(preds[0]))
-    confidence = round(float(preds[0][idx]) * 100, 2)
-    return labels[idx], confidence
+    all_scores = sorted(
+        [{"class": labels[i], "confidence": round(float(preds[0][i]) * 100, 2)} for i in range(len(labels))],
+        key=lambda x: x["confidence"],
+        reverse=True,
+    )
+    return {
+        "predicted_class": all_scores[0]["class"],
+        "confidence":      all_scores[0]["confidence"],
+        "all_scores":      all_scores,
+    }
 
 
 def predict_image(image_bytes: bytes) -> tuple[str, float]:
