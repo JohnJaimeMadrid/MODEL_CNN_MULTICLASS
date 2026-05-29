@@ -1,4 +1,5 @@
 # app/main.py
+from datetime import datetime
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -17,6 +18,7 @@ from app.config import STATIC_DIR, DATASET_DIR
 from app.routers import auth, pages, predict
 from app.routers.admin import admin, classes, data, training, users
 from app.seed import seed_admin
+from app.models import TrainingRun, TrainingStatus
 
 app = FastAPI()
 
@@ -50,6 +52,17 @@ def startup():
             except Exception:
                 pass
     seed_admin()
+    # Reset training runs left in pending/running state by a previous container crash.
+    from app.database import SessionLocal
+    with SessionLocal() as db:
+        stuck = db.query(TrainingRun).filter(
+            TrainingRun.status.in_([TrainingStatus.pending, TrainingStatus.running])
+        ).all()
+        if stuck:
+            for run in stuck:
+                run.status = TrainingStatus.failed
+                run.finished_at = datetime.utcnow()
+            db.commit()
 
 @app.get("/health")
 def health(db: Session = Depends(get_db)):
