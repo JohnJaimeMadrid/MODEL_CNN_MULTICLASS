@@ -92,7 +92,21 @@
                 <p class="text-gray-400">Testing is only available for completed runs.</p>
             </div>
             <div id="testReady" class="hidden max-w-md">
-                <div class="bg-gray-900 rounded-2xl border border-gray-800 p-6 mb-6">
+
+                <!-- Mode toggle -->
+                <div class="flex gap-1 mb-4 p-1 bg-gray-900 border border-gray-800 rounded-xl w-fit">
+                    <button onclick="setTestMode('upload')" id="testModeUpload"
+                        class="px-4 py-1.5 text-sm rounded-lg transition-colors bg-purple-600/20 text-purple-400 border border-purple-600/30 font-medium">
+                        Upload File
+                    </button>
+                    <button onclick="setTestMode('camera')" id="testModeCamera"
+                        class="px-4 py-1.5 text-sm rounded-lg transition-colors text-gray-500 hover:text-gray-300 border border-transparent">
+                        Live Camera
+                    </button>
+                </div>
+
+                <!-- Upload panel -->
+                <div id="testUploadPanel" class="bg-gray-900 rounded-2xl border border-gray-800 p-6 mb-6">
                     <h2 class="text-sm font-semibold mb-4 text-gray-300">Upload an image to test this model</h2>
                     <input
                         type="file"
@@ -110,6 +124,32 @@
                         Run Inference
                     </button>
                 </div>
+
+                <!-- Camera panel -->
+                <div id="testCameraPanel" class="hidden bg-gray-900 rounded-2xl border border-gray-800 p-6 mb-6">
+                    <h2 class="text-sm font-semibold mb-4 text-gray-300">Use your camera to test this model</h2>
+                    <div class="relative mb-4 bg-black rounded-xl overflow-hidden" style="aspect-ratio:4/3">
+                        <video id="cameraFeed" autoplay playsinline class="w-full h-full object-cover"></video>
+                        <div id="cameraPlaceholder" class="absolute inset-0 flex items-center justify-center text-gray-600 text-sm">
+                            Camera not started
+                        </div>
+                    </div>
+                    <p id="cameraError" class="hidden text-xs text-red-400 mb-3 px-1"></p>
+                    <div class="flex gap-2">
+                        <button onclick="toggleCamera()" id="startCameraBtn"
+                            class="flex-1 bg-gray-700 hover:bg-gray-600 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors">
+                            Start Camera
+                        </button>
+                        <button onclick="captureAndTest()" id="captureBtn" disabled
+                            class="flex-1 bg-purple-600 hover:bg-purple-700 disabled:bg-gray-700 disabled:text-gray-500
+                                   disabled:cursor-not-allowed px-4 py-2.5 rounded-lg text-sm font-medium transition-colors">
+                            Capture &amp; Test
+                        </button>
+                    </div>
+                    <canvas id="cameraCanvas" class="hidden"></canvas>
+                </div>
+
+                <!-- Result card (shared) -->
                 <div id="inferResult" class="hidden bg-gray-900 rounded-2xl border border-gray-800 p-6">
                     <p class="text-xs uppercase tracking-widest text-gray-500 mb-3">Result</p>
                     <p class="text-2xl font-bold text-white mb-1" id="inferClass">—</p>

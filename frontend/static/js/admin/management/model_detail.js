@@ -1,8 +1,9 @@
 // --- State ---
-let runData    = null;
-let pollTimer  = null;
-let activeTab  = "status";
-const _loaded  = new Set();
+let runData      = null;
+let pollTimer    = null;
+let activeTab    = "status";
+const _loaded    = new Set();
+let cameraStream = null;
 
 // --- Init ---
 document.addEventListener("DOMContentLoaded", init);
@@ -68,6 +69,7 @@ function managePolling(run) {
 // --- Tab management ---
 
 function switchTab(name) {
+    if (activeTab === "test" && name !== "test") stopCamera();
     activeTab = name;
 
     document.querySelectorAll(".tab-btn").forEach(btn => {
@@ -163,6 +165,108 @@ function renderInferenceResult(data) {
     document.getElementById("inferConf").textContent   = data.confidence.toFixed(1) + "%";
     document.getElementById("inferBar").style.width    = data.confidence + "%";
 }
+
+// --- Test mode toggle ---
+
+function setTestMode(mode) {
+    const isCamera = mode === "camera";
+
+    document.getElementById("testUploadPanel").classList.toggle("hidden", isCamera);
+    document.getElementById("testCameraPanel").classList.toggle("hidden", !isCamera);
+    document.getElementById("inferResult").classList.add("hidden");
+
+    const activeClass   = "bg-purple-600/20 text-purple-400 border border-purple-600/30 font-medium";
+    const inactiveClass = "text-gray-500 hover:text-gray-300 border border-transparent";
+
+    document.getElementById("testModeUpload").className = `px-4 py-1.5 text-sm rounded-lg transition-colors ${isCamera ? inactiveClass : activeClass}`;
+    document.getElementById("testModeCamera").className = `px-4 py-1.5 text-sm rounded-lg transition-colors ${isCamera ? activeClass : inactiveClass}`;
+
+    if (!isCamera) stopCamera();
+}
+
+// --- Camera ---
+
+async function toggleCamera() {
+    if (cameraStream) {
+        stopCamera();
+    } else {
+        await startCamera();
+    }
+}
+
+async function startCamera() {
+    const errorEl = document.getElementById("cameraError");
+    errorEl.classList.add("hidden");
+
+    try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        const video = document.getElementById("cameraFeed");
+        video.srcObject = cameraStream;
+        document.getElementById("cameraPlaceholder").classList.add("hidden");
+        document.getElementById("captureBtn").disabled = false;
+        document.getElementById("startCameraBtn").textContent = "Stop Camera";
+    } catch (err) {
+        cameraStream = null;
+        errorEl.textContent = err.name === "NotAllowedError"
+            ? "Camera permission denied. Allow camera access and try again."
+            : "Could not access camera: " + err.message;
+        errorEl.classList.remove("hidden");
+    }
+}
+
+function stopCamera() {
+    if (!cameraStream) return;
+    cameraStream.getTracks().forEach(t => t.stop());
+    cameraStream = null;
+
+    const video = document.getElementById("cameraFeed");
+    if (video) video.srcObject = null;
+
+    const placeholder = document.getElementById("cameraPlaceholder");
+    if (placeholder) placeholder.classList.remove("hidden");
+
+    const captureBtn = document.getElementById("captureBtn");
+    if (captureBtn) captureBtn.disabled = true;
+
+    const startBtn = document.getElementById("startCameraBtn");
+    if (startBtn) startBtn.textContent = "Start Camera";
+}
+
+async function captureAndTest() {
+    if (!cameraStream) return;
+
+    const video  = document.getElementById("cameraFeed");
+    const canvas = document.getElementById("cameraCanvas");
+    canvas.width  = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d").drawImage(video, 0, 0);
+
+    const captureBtn = document.getElementById("captureBtn");
+    captureBtn.disabled    = true;
+    captureBtn.textContent = "Running…";
+
+    canvas.toBlob(async (blob) => {
+        try {
+            const formData = new FormData();
+            formData.append("file", blob, "capture.jpg");
+
+            const res = await fetch(`/admin/training/runs/${RUN_ID}/predict`, {
+                method: "POST", credentials: "include", body: formData,
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                showToast(data.detail || "Inference failed", "error");
+                return;
+            }
+            renderInferenceResult(data);
+        } finally {
+            captureBtn.disabled    = false;
+            captureBtn.textContent = "Capture & Test";
+        }
+    }, "image/jpeg", 0.92);
+}
+
+window.addEventListener("beforeunload", stopCamera);
 
 // --- Confusion Matrix tab ---
 
