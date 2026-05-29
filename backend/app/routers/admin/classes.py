@@ -27,7 +27,7 @@ def get_class_or_404(class_id: int, db: Session) -> ImageClass:
 def list_classes(
     search: str          = Query("", description="Filter by name"),
     page:   int          = Query(1, ge=1),
-    limit:  int          = Query(10, ge=1, le=100),
+    limit:  int          = Query(10, ge=1, le=1000),
     db:     Session      = Depends(get_db),
     user                 = Depends(require_admin)
 ):

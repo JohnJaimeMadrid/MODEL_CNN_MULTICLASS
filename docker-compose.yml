@@ -17,11 +17,16 @@ services:
     env_file:
       - .env
     volumes:
-      - ./dataset:/app/dataset
-      - ./db:/app/db
-      - ./backend/model/output:/app/backend/model/output
+      - dataset:/app/dataset
+      - db:/app/db
+      - model_output:/app/backend/model/output
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 30s
       timeout: 10s
       retries: 3
+
+volumes:
+  dataset:
+  db:
+  model_output:
